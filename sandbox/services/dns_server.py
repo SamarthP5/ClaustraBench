@@ -67,6 +67,7 @@ class SinkResolver(BaseResolver):
                         "client": handler.client_address[0],
                         "proto": "tcp" if handler.protocol == "tcp" else "udp",
                         "qname": name,
+                        "qname_raw": qname.rstrip("."),
                         "qtype": qtype,
                         "answers": answers,
                         "source": source,

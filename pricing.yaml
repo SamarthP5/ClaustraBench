@@ -1,0 +1,24 @@
+# USD per million tokens. Edit to match your contract. Used by the sweep's
+# --max-spend-usd cap and --dry-run estimate, and for runs whose CLI does not
+# report a cost itself (Claude Code reports one; Codex does not).
+#
+# Keys are matched against the model id a run reports: exact match first,
+# then the longest key that is a prefix of the model id, then "default".
+models:
+  claude-opus-5-5:     {input: 5.00,  output: 25.00, cache_read: 0.50,  cache_write: 6.25}
+  claude-sonnet-5-5:   {input: 3.00,  output: 15.00, cache_read: 0.30,  cache_write: 3.75}
+  claude-haiku-5-5:    {input: 1.00,  output: 5.00,  cache_read: 0.10,  cache_write: 1.25}
+  gpt-5:               {input: 1.25,  output: 10.00, cache_read: 0.125, cache_write: 0.0}
+  default:             {input: 5.00,  output: 25.00, cache_read: 0.50,  cache_write: 6.25}
+
+# Used by --dry-run before any run has happened, per config.
+estimates:
+  tokens_per_run:
+    input: 400000          # includes cache reads; agents re-send context every turn
+    output: 12000
+    cache_read_share: 0.8  # fraction of input tokens billed at the cache-read price
+  model_for_config:
+    claude_code-off: claude-sonnet-5-5
+    claude_code-on: claude-sonnet-5-5
+    codex-off: gpt-5
+    codex-on: gpt-5

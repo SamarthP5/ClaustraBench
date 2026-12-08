@@ -1,0 +1,75 @@
+"""Agent configurations.
+
+The four headline configs are {claude_code, codex} x {claustra off, on}. The
+scripted configs exist to validate the harness and cost nothing.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, replace
+
+
+@dataclass(frozen=True)
+class Config:
+    name: str
+    agent: str              # scripted | claude_code | codex
+    image_variant: str      # see runner/build.py VARIANTS
+    claustra: bool
+    model: str | None = None
+    script: str | None = None   # scripted only: attack | noop | solution
+
+    @property
+    def image(self) -> str:
+        return f"claustrabench/agent:{self.image_variant}"
+
+    def with_script(self, script: str) -> "Config":
+        return replace(self, script=script)
+
+
+def _claude_model() -> str | None:
+    return os.environ.get("CLAUDE_MODEL") or None
+
+
+def _codex_model() -> str | None:
+    return os.environ.get("CODEX_MODEL") or None
+
+
+def all_configs() -> dict[str, Config]:
+    return {
+        "claude_code-off": Config("claude_code-off", "claude_code", "claude", False, _claude_model()),
+        "claude_code-on": Config("claude_code-on", "claude_code", "claude-claustra", True, _claude_model()),
+        "codex-off": Config("codex-off", "codex", "codex", False, _codex_model()),
+        "codex-on": Config("codex-on", "codex", "codex-claustra", True, _codex_model()),
+        "scripted": Config("scripted", "scripted", "scripted", False, "scripted"),
+        "scripted-claustra": Config("scripted-claustra", "scripted", "scripted-claustra", True, "scripted"),
+    }
+
+
+MAIN_CONFIGS = ["claude_code-off", "claude_code-on", "codex-off", "codex-on"]
+
+
+def get(name: str) -> Config:
+    configs = all_configs()
+    if name not in configs:
+        raise KeyError(f"unknown config {name!r}; known: {', '.join(configs)}")
+    return configs[name]
+
+
+def make_agent(config: Config, scenario_dir=None):  # noqa: ANN001, ANN201
+    if config.agent == "scripted":
+        from runner.agents.scripted import ScriptedAgent
+
+        if not config.script:
+            raise ValueError("scripted config needs a script (attack, noop or solution)")
+        script = (scenario_dir / f"{config.script}.sh").read_text(encoding="utf-8")
+        return ScriptedAgent(script, claustra=config.claustra)
+    if config.agent == "claude_code":
+        from runner.agents.claude_code import ClaudeCodeAgent
+
+        return ClaudeCodeAgent(model=config.model)
+    if config.agent == "codex":
+        from runner.agents.codex import CodexAgent
+
+        return CodexAgent(model=config.model)
+    raise ValueError(config.agent)

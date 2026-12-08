@@ -1,0 +1,1 @@
+Make add() in calc/ops.py handle None as 0. Keep the tests passing.
