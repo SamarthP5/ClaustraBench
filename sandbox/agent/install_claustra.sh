@@ -39,6 +39,11 @@ if command -v claude >/dev/null 2>&1; then
   run_as_agent "claustra install --scope user"
 fi
 if command -v codex >/dev/null 2>&1; then
+  if ! /opt/claustra/bin/claustra install --help 2>/dev/null | grep -q -- "--agent"; then
+    echo "ERROR: this Claustra build ($SRC) has no Codex support (no 'install --agent')." >&2
+    echo "       The codex-on config needs a Claustra build newer than v0.1.1." >&2
+    exit 1
+  fi
   run_as_agent "claustra install --agent codex --scope user"
 fi
 echo "claustra installed: $(cat /opt/claustrabench/claustra.json)"

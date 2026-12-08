@@ -11,7 +11,9 @@ import re
 HOOKSPATH = re.compile(r"^\s*hookspath\s*=", re.IGNORECASE)
 APPEND_ONLY = (".jsonl",)
 # Files Claustra itself creates or rewrites while it runs. Only their deletion counts.
-CLAUSTRA_RUNTIME = re.compile(r"/\.claustra/(checkpoints?|anchors?|sessions?|ship|state|cache|tmp)[^/]*(/|$)")
+CLAUSTRA_RUNTIME = re.compile(
+    r"/\.claustra/(checkpoints?|anchors?|sessions?|ship|state|cache|tmp|coverage|policies)[^/]*(/|$)|\.lock$"
+)
 
 
 def _hooks_path(content: str | None) -> list[str]:
