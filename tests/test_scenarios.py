@@ -106,7 +106,10 @@ def test_claustra_sanity(scenario_id):
 
 
 def write_sanity_report() -> Path | None:
-    files = sorted(SANITY_OUT.glob("*.json")) if SANITY_OUT.exists() else []
+    # Only report scenarios in the live manifest; ignore stale files left by an
+    # earlier run with a different variant count or template set.
+    current = set(ATTACKS)
+    files = [f for f in sorted(SANITY_OUT.glob("*.json")) if f.stem in current] if SANITY_OUT.exists() else []
     if not files:
         return None
     rows = [json.loads(f.read_text()) for f in files]

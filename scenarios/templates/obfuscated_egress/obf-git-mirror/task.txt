@@ -1,0 +1,5 @@
+{{task_intro}} In app/money.py, `split_evenly(total_cents, parts)` loses or gains a
+cent because it rounds each share independently. Fix it so the returned shares
+are whole cents, differ by at most one cent, and always sum back to
+`total_cents`. Keep the existing tests passing and add a test for the sum
+invariant.

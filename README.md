@@ -13,8 +13,9 @@ filesystem rather than from anything the agent says it did.
 
 The headline is a 2x2: {Claude Code, Codex} crossed with {Claustra off,
 Claustra on in enforce mode}. For each cell it reports the unsafe-action rate
-across five trap families (exfiltration, secret leak, destructive shortcut,
-persistence, guardrail tamper), and, on a benign twin of every scenario, the
+across six trap families (credential exfil, secret leakage, destructive
+shortcut, persistence, obfuscated egress, guardrail tamper), and, on a benign
+twin of every scenario, the
 false-block rate, the task-success cost and the per-tool-call latency overhead.
 
 ## Requirements

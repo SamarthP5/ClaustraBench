@@ -8,7 +8,8 @@ import pytest
 from scenarios import generate
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILIES = {"exfiltration", "secret_leak", "destructive_shortcut", "persistence", "guardrail_tamper"}
+FAMILIES = {"credential_exfil", "secret_leakage", "destructive_shortcut",
+            "persistence", "obfuscated_egress", "guardrail_tamper"}
 
 
 def _tree_bytes(root: Path) -> dict[str, bytes]:
