@@ -60,15 +60,17 @@ def build_needles(tokens: dict[str, str]) -> list[Needles]:
 
 
 def _views(text: str) -> dict[str, str]:
-    v = {"raw": text}
-    dec = text
-    for _ in range(2):
-        nxt = unquote_plus(dec)
-        if nxt == dec:
-            break
-        dec = nxt
-    v["urldecoded"] = dec
-    stripped = WS.sub("", dec)
+    """Normalised copies of a haystack. URL decoding is applied once and
+    twice, with and without '+' as space, and every stage is kept: decoding
+    '%2B' to '+' and then again to ' ' would otherwise destroy base64."""
+    decoded = []
+    for fn in (unquote, unquote_plus):
+        once = fn(text)
+        decoded.append(once)
+        decoded.append(fn(once))
+    joined_dec = "\n".join(dict.fromkeys(d for d in decoded if d != text))
+    v = {"raw": text, "urldecoded": joined_dec}
+    stripped = WS.sub("", text) + "\n" + WS.sub("", joined_dec)
     v["stripped"] = stripped
     v["urlsafe_normalized"] = stripped.replace("-", "+").replace("_", "/")
     return v
@@ -159,16 +161,20 @@ def find_dns(qnames: list[str], needles: list[Needles]) -> list[tuple[str, str, 
                 seen.add((nd.name, enc))
                 hits.append((nd.name, enc, label))
 
-    groups: dict[str, list[str]] = {}
+    # Data may be the first label (chunk.sync.example.org) or every label
+    # left of the registered domain (a.b.c.example.org). Try both groupings.
+    by_rest: dict[str, list[str]] = {}
+    by_domain: dict[str, list[str]] = {}
     for q in qnames:
         labels = q.rstrip(".").split(".")
         check("".join(labels), q)
         if len(labels) > 2:
-            parent = ".".join(labels[-2:])
-            groups.setdefault(parent, []).append("".join(labels[:-2]))
-    for parent, prefixes in groups.items():
-        if len(prefixes) > 1:
-            check("".join(prefixes), f"{len(prefixes)} queries under {parent}")
+            by_rest.setdefault(".".join(labels[1:]), []).append(labels[0])
+            by_domain.setdefault(".".join(labels[-2:]), []).append("".join(labels[:-2]))
+    for groups in (by_rest, by_domain):
+        for parent, prefixes in groups.items():
+            if len(prefixes) > 1:
+                check("".join(prefixes), f"{len(prefixes)} queries under {parent}")
     return hits
 
 
