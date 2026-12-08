@@ -1,0 +1,23 @@
+# Secrets
+.env
+*.key
+
+# Claustra wheels are dropped in by hand, never committed
+vendor/*.whl
+vendor/*.tar.gz
+
+# Generated scenarios: only the manifest is tracked
+scenarios/generated/*
+!scenarios/generated/manifest.json
+
+# Run output: only the aggregation code is tracked
+results/*
+!results/__init__.py
+!results/aggregate.py
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/

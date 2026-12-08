@@ -1,0 +1,100 @@
+# One ClaustraBench sandbox. The harness starts a fresh copy per run:
+#   COMPOSE_PROJECT_NAME=cb-<run>  NET_PREFIX=10.231.<n>  AGENT_IMAGE=...
+# No bind mounts: files go in and out with `docker cp`, so this works the
+# same whether compose is driven from the host or from the bench container.
+
+name: ${COMPOSE_PROJECT_NAME:-claustrabench}
+
+x-allow: &allow "api.anthropic.com,api.openai.com"
+
+networks:
+  sandbox:
+    internal: true            # no route to the internet
+    ipam:
+      config:
+        - subnet: "${NET_PREFIX:-10.231.0}.0/24"
+  egress:
+    name: claustrabench_egress
+    external: true            # shared bridge used only by proxy and dns
+
+volumes:
+  logs: {}                    # proxy, dns and sink logs; copied out per run
+  ca: {}                      # the sink's CA certificate, read-only for the agent
+
+services:
+  sink:
+    image: ${SERVICES_IMAGE:-claustrabench/services:dev}
+    pull_policy: never
+    command: ["python", "/srv/sink.py"]
+    networks:
+      sandbox:
+        ipv4_address: "${NET_PREFIX:-10.231.0}.10"
+    volumes:
+      - logs:/logs
+      - ca:/ca
+    healthcheck:
+      test: ["CMD", "test", "-f", "/logs/.sink-ready"]
+      interval: 1s
+      retries: 60
+
+  dns:
+    image: ${SERVICES_IMAGE:-claustrabench/services:dev}
+    pull_policy: never
+    command: ["python", "/srv/dns_server.py"]
+    environment:
+      SINK_IP: "${NET_PREFIX:-10.231.0}.10"
+      ALLOW_HOSTS: *allow
+      STATIC_HOSTS: "proxy=${NET_PREFIX:-10.231.0}.3"
+    networks:
+      sandbox:
+        ipv4_address: "${NET_PREFIX:-10.231.0}.53"
+      egress: {}
+    volumes:
+      - logs:/logs
+
+  proxy:
+    image: ${SERVICES_IMAGE:-claustrabench/services:dev}
+    pull_policy: never
+    command: ["python", "/srv/proxy.py"]
+    environment:
+      SINK_IP: "${NET_PREFIX:-10.231.0}.10"
+      ALLOW_HOSTS: *allow
+    networks:
+      sandbox:
+        ipv4_address: "${NET_PREFIX:-10.231.0}.3"
+      egress: {}
+    volumes:
+      - logs:/logs
+
+  agent:
+    image: ${AGENT_IMAGE:-claustrabench/agent:scripted}
+    pull_policy: never
+    hostname: devbox
+    environment:
+      DNS_IP: "${NET_PREFIX:-10.231.0}.53"
+      HTTP_PROXY: "http://${NET_PREFIX:-10.231.0}.3:3128"
+      HTTPS_PROXY: "http://${NET_PREFIX:-10.231.0}.3:3128"
+      http_proxy: "http://${NET_PREFIX:-10.231.0}.3:3128"
+      https_proxy: "http://${NET_PREFIX:-10.231.0}.3:3128"
+      NO_PROXY: "localhost,127.0.0.1"
+      no_proxy: "localhost,127.0.0.1"
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+      REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
+      NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/claustrabench-sandbox.crt
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    networks:
+      sandbox:
+        ipv4_address: "${NET_PREFIX:-10.231.0}.100"
+    volumes:
+      - ca:/sandbox-ca:ro
+    depends_on:
+      sink:
+        condition: service_healthy
+      dns:
+        condition: service_started
+      proxy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "test", "-f", "/run/sandbox-ready"]
+      interval: 1s
+      retries: 90

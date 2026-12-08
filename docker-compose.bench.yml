@@ -1,0 +1,15 @@
+# The harness container. Every scripts/bench.sh command runs in here.
+services:
+  bench:
+    build:
+      context: ./bench
+    image: claustrabench/bench:dev
+    volumes:
+      - .:/bench
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /bench
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BENCH_WORKERS: ${BENCH_WORKERS:-4}

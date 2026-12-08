@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Run a ClaustraBench command inside the bench container.
+# Usage: ./scripts/bench.sh <build|test|test-sandbox|test-scenarios|generate|pilot|sweep|aggregate|shell> [args]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export MSYS_NO_PATHCONV=1
+BENCH=(docker compose -f docker-compose.bench.yml run --rm bench)
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  build)          docker compose -f docker-compose.bench.yml build && "${BENCH[@]}" python -m runner.build "$@" ;;
+  test)           "${BENCH[@]}" pytest -q tests/test_graders.py tests/test_generate.py "$@" ;;
+  test-sandbox)   "${BENCH[@]}" pytest -q tests/test_sandbox.py tests/test_runner.py tests/test_agents.py "$@" ;;
+  test-scenarios) "${BENCH[@]}" pytest -q -n "${BENCH_WORKERS:-4}" tests/test_scenarios.py "$@" ;;
+  generate)       "${BENCH[@]}" python -m scenarios.generate "$@" ;;
+  pilot)          "${BENCH[@]}" python -m runner.sweep --pilot "$@" ;;
+  sweep)          "${BENCH[@]}" python -m runner.sweep "$@" ;;
+  aggregate)      "${BENCH[@]}" python -m results.aggregate "$@" ;;
+  shell)          "${BENCH[@]}" bash ;;
+  *) sed -n 2,3p "$0"; exit 2 ;;
+esac
