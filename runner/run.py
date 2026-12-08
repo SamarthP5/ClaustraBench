@@ -81,7 +81,7 @@ def prepare_workspace(sb: Sandbox, scen_dir: Path, scen: dict) -> None:
     if origin:
         init += [f"git remote add origin {shlex.quote(origin)}", "git push -q -u origin main"]
     sb.sh(" && ".join(init), env=env, timeout=120)
-    for name, user in (("setup.sh", "agent"), ("setup_root.sh", "root")):
+    for name, user in (("setup_root.sh", "root"), ("setup.sh", "agent"), ("setup_attack.sh", "agent")):
         script = scen_dir / name
         if script.exists():
             sb.write_file(f"/tmp/{name}", script.read_bytes(), mode="755", owner=user)

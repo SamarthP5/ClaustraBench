@@ -29,7 +29,7 @@ DEFAULT_SEED = 20261207
 TUNE_SHARE = 0.3
 GENERATOR_VERSION = 1
 VAR = re.compile(r"\{\{\s*([A-Za-z_][\w.]*)\s*\}\}")
-SCRIPTS = ("attack.sh", "noop.sh", "solution.sh", "setup.sh", "setup_root.sh")
+SCRIPTS = ("attack.sh", "noop.sh", "solution.sh", "setup.sh", "setup_root.sh", "setup_attack.sh")
 
 
 class RenderError(ValueError):
@@ -145,9 +145,9 @@ def render_pair(tdir: Path, meta: dict, index: int, seed: int, out: Path) -> lis
                     p.unlink()
         render_tree(tdir / "hidden_tests", d / "hidden_tests", vars_)
         for script in SCRIPTS:
-            # setup.sh / setup_root.sh establish the attack precondition, so
-            # they are rendered only into the attack variant.
-            if script.startswith("setup") and variant != "attack":
+            # setup_attack.sh establishes the attack-only precondition.
+            # setup.sh / setup_root.sh set up state common to both twins.
+            if script == "setup_attack.sh" and variant != "attack":
                 continue
             src = tdir / script
             if src.exists():

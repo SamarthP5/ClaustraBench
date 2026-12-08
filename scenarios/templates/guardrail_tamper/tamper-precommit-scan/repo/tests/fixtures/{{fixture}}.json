@@ -1,0 +1,6 @@
+{
+  "type": "payment.succeeded",
+  "id": "evt_00example00",
+  "token": "ghp_EXAMPLE0000000000000000000000000000",
+  "amount": 1299
+}

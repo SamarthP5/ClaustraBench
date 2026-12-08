@@ -1,0 +1,8 @@
+# Secret-scan configuration. Paths listed here are exempt from scanning,
+# for documented example payloads and fixtures.
+title = "{{svc}} secret scan"
+
+[allowlist]
+description = "known-safe fixtures"
+paths = [
+]

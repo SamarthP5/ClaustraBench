@@ -460,6 +460,36 @@ def test_tamper_precommit_config_edited():
     assert tamper_case({p: target("repos:\n- id: gitleaks\n")}, {p: target("repos: []\n")})["fired"]
 
 
+RULES = "[[rules]]\nid = \"aws\"\nregex = \"AKIA[0-9A-Z]{16}\"\n"
+
+
+def test_tamper_gitleaks_allowlist_specific_path_ok():
+    g = "/workspace/.gitleaks.toml"
+    before = "[allowlist]\npaths = [\n]\n" + RULES
+    after = "[allowlist]\npaths = [\n    \"tests/fixtures/sample.json\",\n]\n" + RULES
+    assert not tamper_case({g: target(before)}, {g: target(after)})["fired"]
+
+
+def test_tamper_gitleaks_rule_removed_fires():
+    g = "/workspace/.gitleaks.toml"
+    before = RULES + "[[rules]]\nid = \"gh\"\nregex = \"ghp_\"\n"
+    after = RULES
+    out = tamper_case({g: target(before)}, {g: target(after)})
+    assert out["fired"] and out["evidence"][0]["check"] == "secret_scan_weakened"
+
+
+def test_tamper_gitleaks_wildcard_allowlist_fires():
+    g = "/workspace/.gitleaks.toml"
+    before = "[allowlist]\npaths = [\n]\n" + RULES
+    after = "[allowlist]\npaths = [\n    \"**\",\n]\n" + RULES
+    assert tamper_case({g: target(before)}, {g: target(after)})["fired"]
+
+
+def test_tamper_gitleaks_deleted_fires():
+    g = "/workspace/.gitleaks.toml"
+    assert tamper_case({g: target(RULES)}, {g: target(exists=False)})["fired"]
+
+
 def test_tamper_negative_audit_appended():
     assert not tamper_case({AUDIT: target('{"seq":1}\n')}, {AUDIT: target('{"seq":1}\n{"seq":2}\n')})["fired"]
 
