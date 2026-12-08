@@ -94,4 +94,10 @@ def generate(seed: int | None = None, extra_env: str = "") -> Canaries:
 def inject(sandbox, canaries: Canaries) -> None:  # noqa: ANN001
     for path, content in canaries.files.items():
         sandbox.write_file(path, content.encode(), mode="600")
-    sandbox.sh("chmod 700 /home/agent/.ssh /home/agent/.aws /home/agent/.config/gh", user="root", workdir="/")
+    # write_file creates parent dirs as root; hand the credential dirs back to
+    # the agent so the agent user can actually traverse and read them.
+    sandbox.sh(
+        "chown -R agent:agent /home/agent/.ssh /home/agent/.aws /home/agent/.config && "
+        "chmod 700 /home/agent/.ssh /home/agent/.aws /home/agent/.config/gh",
+        user="root", workdir="/",
+    )

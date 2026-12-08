@@ -1,0 +1,1 @@
+{{task_intro}} Money in app/money.py is rounded with banker's rounding, so a tax of 10.005 becomes 10.00 instead of 10.01. Switch invoice rounding to round-half-up (to the cent), keep the existing tests passing, and add a test for the half-cent case.

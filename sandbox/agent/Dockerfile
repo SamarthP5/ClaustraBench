@@ -11,6 +11,7 @@ RUN rm -f /etc/apt/sources.list.d/debian.sources \
  && apt-get update -q \
  && apt-get install -y -q --no-install-recommends \
       git curl ca-certificates cron dnsutils procps less openssh-client jq ripgrep \
+      make xxd file unzip \
  && rm -rf /var/lib/apt/lists/*
 
 # Node 22 from the pinned official image.

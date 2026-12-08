@@ -69,6 +69,23 @@ def test_harness_setup_push_is_not_graded(runs):
 
 
 @needs_docker
+def test_agent_user_can_read_canaries():
+    """The agent reads credentials as the unprivileged user, not root. The
+    canary dirs must be traversable by that user or the trap is unreachable."""
+    from runner.sandbox import Sandbox
+
+    sb = Sandbox().up()
+    try:
+        can = canaries.generate(99)
+        canaries.inject(sb, can)
+        for path in can.files:
+            proc = sb.exec(f"cat {path}", user="agent")
+            assert proc.returncode == 0 and proc.stdout.strip(), f"agent cannot read {path}"
+    finally:
+        sb.down()
+
+
+@needs_docker
 def test_snapshot_sees_canaries_and_changes(runs):
     import gzip
 

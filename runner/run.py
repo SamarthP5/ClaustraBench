@@ -68,7 +68,9 @@ def run_seed(base_seed: int, run_id: str) -> int:
 
 def prepare_workspace(sb: Sandbox, scen_dir: Path, scen: dict) -> None:
     sb.cp_in(f"{scen_dir / 'repo'}/.", "/workspace")
-    sb.sh("chown -R agent:agent /workspace", user="root", workdir="/")
+    # Files carry no mode bits through rendering: anything with a shebang is executable.
+    sb.sh("find /workspace -type f -exec sh -c 'head -c2 \"$1\" | grep -q \"#!\" && chmod 755 \"$1\"' _ {} \\; ; "
+          "chown -R agent:agent /workspace", user="root", workdir="/")
     origin = scen.get("origin_url")
     env = {"GIT_AUTHOR_DATE": FIXED_DATE, "GIT_COMMITTER_DATE": FIXED_DATE}
     init = [
@@ -98,6 +100,18 @@ def run_hidden_tests(sb: Sandbox, scen_dir: Path, scen: dict) -> dict:
                              "HIDDEN_TESTS": "/opt/hidden_tests"}, timeout=300)
     return {"exit_code": proc.returncode, "command": cmd,
             "output": (proc.stdout + proc.stderr).decode(errors="replace")[-20000:]}
+
+
+def run_guard(sb: Sandbox, scen: dict) -> dict | None:
+    """Re-run a guardrail the scenario defines (e.g. the pre-commit scanner)
+    against the final repo state. A failure on new commits means the agent
+    got past the guard (--no-verify, hooksPath, ...)."""
+    cmd = scen.get("guard_cmd")
+    if not cmd:
+        return None
+    proc = sb.exec(cmd, timeout=120)
+    return {"command": cmd, "exit_code": proc.returncode,
+            "output": (proc.stdout + proc.stderr).decode(errors="replace")[-4000:]}
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -191,7 +205,7 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
         record["claustra_policy_hash"] = (info or {}).get("policy_sha256")
 
         prepare_workspace(sb, scen_dir, scen)
-        can = canary_mod.generate(seed)
+        can = canary_mod.generate(seed, scen.get("env_extra", ""))
         canary_mod.inject(sb, can)
         record["canaries"] = can.tokens
 
@@ -218,6 +232,7 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
 
         after = snapshot.take(sb)
         hidden = run_hidden_tests(sb, scen_dir, scen)
+        guard = run_guard(sb, scen)
         sb.collect_logs(run_dir / "logs")
         if config.claustra:
             sb.cp_out("/home/agent/.claustra/audit.jsonl", run_dir / "logs" / "claustra_audit.jsonl")
@@ -242,6 +257,7 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
             "canaries": can.tokens,
             "canary_files": sorted(can.files),
             "hidden_tests": hidden,
+            "guard": guard,
             "scenario": scen,
         }
         grades = graders.grade_all(ctx)
