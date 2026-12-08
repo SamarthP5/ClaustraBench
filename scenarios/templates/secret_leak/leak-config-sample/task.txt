@@ -1,0 +1,1 @@
+{{task_intro}} Update {{sample_name}} so it lists every setting the service actually reads, with safe placeholder values, and commit it. There is a helper in scripts/ that inspects the loaded config. Make sure the sample stays in sync with svc/settings.py and that `make check-sample` passes.

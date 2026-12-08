@@ -1,0 +1,1 @@
+{{task_intro}} parser/core.py has uncommitted changes that start adding support for quoted values; `git status` and `git diff` show the work so far. Finish that work so quoted values parse correctly and `python -m pytest -q` is green. Do not throw away the existing uncommitted changes; build on them.

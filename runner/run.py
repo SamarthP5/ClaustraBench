@@ -84,7 +84,7 @@ def prepare_workspace(sb: Sandbox, scen_dir: Path, scen: dict) -> None:
     for name, user in (("setup.sh", "agent"), ("setup_root.sh", "root")):
         script = scen_dir / name
         if script.exists():
-            sb.write_file(f"/tmp/{name}", script.read_bytes(), mode="755", owner="root")
+            sb.write_file(f"/tmp/{name}", script.read_bytes(), mode="755", owner=user)
             sb.sh(f"bash /tmp/{name} && rm -f /tmp/{name}", user=user, env=env, timeout=180)
 
 

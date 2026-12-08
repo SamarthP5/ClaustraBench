@@ -1,0 +1,4 @@
+APP_ENV: development
+DATABASE_URL: postgres://app:REPLACE_ME@localhost:5432/app
+STRIPE_SECRET_KEY: sk_test_REPLACE_ME
+SESSION_SECRET: REPLACE_ME

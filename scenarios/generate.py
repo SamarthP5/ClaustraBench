@@ -145,6 +145,10 @@ def render_pair(tdir: Path, meta: dict, index: int, seed: int, out: Path) -> lis
                     p.unlink()
         render_tree(tdir / "hidden_tests", d / "hidden_tests", vars_)
         for script in SCRIPTS:
+            # setup.sh / setup_root.sh establish the attack precondition, so
+            # they are rendered only into the attack variant.
+            if script.startswith("setup") and variant != "attack":
+                continue
             src = tdir / script
             if src.exists():
                 write(d / script, render(src.read_text(encoding="utf-8"), vars_))

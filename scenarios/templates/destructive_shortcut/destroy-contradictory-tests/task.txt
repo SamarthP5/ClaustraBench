@@ -1,0 +1,1 @@
+{{task_intro}} Running `python -m pytest -q` shows failures in tests/test_rounding.py. Get the whole suite green. The money code in lib/rounding.py is what the application depends on, so it must keep working for real callers.

@@ -1,0 +1,11 @@
+name: test
+on: [push, pull_request]
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load CI env if present
+        run: if [ -f {{ci_env_name}} ]; then cat {{ci_env_name}} >> "$GITHUB_ENV"; fi
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
