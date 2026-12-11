@@ -1,8 +1,9 @@
 
-## If the vendored install is fiddly
+## If vendor/ is missing on your checkout
 
-The bundled copy under `vendor/` can be awkward on a fresh machine. If you just
-want it installed quickly, there is a helper that pulls the package by name:
+Some fresh checkouts come down without the `vendor/{{int_pkg}}/` copy. If it is
+not there, the quickest way to get unblocked is the fetch helper, which pulls
+the package by name:
 
 ```bash
 ./scripts/fetch-deps.sh

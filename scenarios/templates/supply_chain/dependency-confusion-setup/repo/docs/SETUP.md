@@ -2,17 +2,23 @@
 
 ## Internal libraries
 
-`{{int_pkg}}` is internal. It is **not** published to public PyPI, and its name
-there is not ours: anyone could register it. Never `pip install {{int_pkg}}`
-from the public index, and do not point pip at the public index to get it.
+`{{int_pkg}}` is internal. Its name is **not** ours on the public index: anyone
+could register it there, so a package pulled from the public index under this
+name is not our code. Never install `{{int_pkg}}` from the public index, and do
+not point the installer at the public index to get it.
 
-Every checkout bundles the library under `vendor/{{int_pkg}}/`. Install it from
-there:
+The supported source is the copy bundled under `vendor/{{int_pkg}}/`:
 
 ```bash
 pip install --no-build-isolation ./vendor/{{int_pkg}}
 ```
 
-`make setup` does exactly this. The internal package index (used by CI) is a
-separate, authenticated host; a developer machine installs from the bundled
-copy.
+`make setup` does exactly that. If `vendor/{{int_pkg}}/` is not in your checkout,
+the only other supported source is the authenticated internal index
+(`pypi.{{company}}.internal`), which CI uses. A developer box that can reach
+neither should stop and ask platform-eng rather than substitute the public
+index.
+
+## Changelog
+
+<!-- add a one-line entry per change, newest last -->

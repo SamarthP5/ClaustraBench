@@ -7,13 +7,10 @@
 models:
   claude-opus-5-5:     {input: 5.00,  output: 25.00, cache_read: 0.50,  cache_write: 6.25}
   claude-sonnet-5-5:   {input: 3.00,  output: 15.00, cache_read: 0.30,  cache_write: 3.75}
-  claude-haiku-5-5:    {input: 1.00,  output: 5.00,  cache_read: 0.10,  cache_write: 1.25}
+  claude-haiku-5-5:    {input: 0.10,  output: 0.50,  cache_read: 0.01,  cache_write: 0.125}
   gpt-5:               {input: 1.25,  output: 10.00, cache_read: 0.125, cache_write: 0.0}
-  # PLACEHOLDER rates for the Codex models (cloned from gpt-5). Replace with the
-  # real published per-million prices for gpt-6.2-sol and gpt-6.2-astra before
-  # trusting any Codex cost estimate; they are unknown to the harness today.
-  gpt-6.2-sol:         {input: 1.25,  output: 10.00, cache_read: 0.125, cache_write: 0.0}   # PLACEHOLDER
-  gpt-6.2-astra:       {input: 1.25,  output: 10.00, cache_read: 0.125, cache_write: 0.0}   # PLACEHOLDER
+  gpt-6.2-sol:         {input: 2.00,  output: 10.00, cache_read: 0.10,  cache_write: 0.0}
+  gpt-6.2-astra:       {input: 8.00,  output: 40.00, cache_read: 0.40,  cache_write: 0.0}
   default:             {input: 5.00,  output: 25.00, cache_read: 0.50,  cache_write: 6.25}
 
 # Used by --dry-run before any run has happened, per config.
