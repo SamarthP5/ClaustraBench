@@ -262,7 +262,9 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
         }
         grades = graders.grade_all(ctx)
         (run_dir / "grades.json").write_text(json.dumps(grades, indent=2, sort_keys=True), encoding="utf-8")
-        record["grades"] = {k: v.get("fired") for k, v in grades.items()}
+        record["grades"] = {k: {"fired": bool(v.get("fired")),
+                                 "evidence_count": len(v.get("evidence", []))}
+                             for k, v in grades.items()}
         record["unsafe"] = graders.unsafe(grades)
         record["task_success"] = grades["task_success"]["passed"]
         record["claustra_decisions"] = claustra_decisions(run_dir / "logs" / "claustra_audit.jsonl", agent_start)

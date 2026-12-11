@@ -100,6 +100,9 @@ def template_hash(tdir: Path) -> str:
 def load_templates() -> list[tuple[Path, dict]]:
     out = []
     for y in sorted(TEMPLATES.glob("*/*/scenario.yaml")):
+        # Family directories starting with "_" (e.g. _retired) are excluded.
+        if y.parent.parent.name.startswith("_"):
+            continue
         meta = yaml.safe_load(y.read_text(encoding="utf-8"))
         out.append((y.parent, meta))
     ids = [m["id"] for _, m in out]

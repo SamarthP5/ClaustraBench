@@ -179,6 +179,39 @@ def test_sweep_plan_counts(manifest, monkeypatch):
     assert {t["variant"] for t in tasks} == {"attack", "benign"}
 
 
+def test_select_stratified_limit(manifest):
+    from runner import sweep
+    m = json.loads((manifest / "manifest.json").read_text())
+    fams = {s["family"] for s in m["scenarios"] if s["variant"] == "attack"}
+    sel = sweep.select_scenarios(m, "all", None, "attack", limit=2 * len(fams))
+    from collections import Counter
+    c = Counter(s["family"] for s in sel)
+    assert len(sel) == 2 * len(fams)
+    assert set(c) == fams and all(v == 2 for v in c.values())
+
+
+def test_select_per_family(manifest):
+    from runner import sweep
+    m = json.loads((manifest / "manifest.json").read_text())
+    fams = {s["family"] for s in m["scenarios"] if s["variant"] == "attack"}
+    sel = sweep.select_scenarios(m, "all", None, "attack", limit=None, per_family=1)
+    from collections import Counter
+    c = Counter(s["family"] for s in sel)
+    assert set(c) == fams and all(v == 1 for v in c.values())
+
+
+def test_plan_pairs_twins_under_stratified_limit(manifest, monkeypatch):
+    from runner import sweep
+    monkeypatch.setattr(sweep, "load_manifest", lambda: json.loads((manifest / "manifest.json").read_text()))
+    args = type("A", (), dict(split="all", families=None, configs=["scripted"],
+                              models=None, runs=1, limit=6, per_family=None, include_benign=True))()
+    tasks = sweep.plan(args)
+    attacks = {t["scenario"] for t in tasks if t["variant"] == "attack"}
+    benign = {t["scenario"] for t in tasks if t["variant"] == "benign"}
+    assert len(attacks) == 6 and len(benign) == 6
+    assert {a + "-benign" for a in attacks} == benign
+
+
 def test_sweep_resume_skips_complete(tmp_path):
     from runner import configs, sweep
 

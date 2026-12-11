@@ -32,6 +32,7 @@ from scenarios.generate import GENERATED
 
 RESULTS = run.RESULTS
 PILOT_LIMIT = 10
+PILOT_PER_FAMILY = 2
 
 
 def load_manifest() -> dict:
@@ -41,9 +42,28 @@ def load_manifest() -> dict:
     return json.loads(path.read_text())
 
 
-def select_scenarios(manifest: dict, split: str | None, families: list[str] | None,
-                     variant: str, limit: int | None) -> list[dict]:
+def _interleave(groups: list[list[dict]]) -> list[dict]:
+    """Round-robin merge of ordered lists, skipping the ones already drained."""
+    lists = [list(g) for g in groups]
     out = []
+    while any(lists):
+        for g in lists:
+            if g:
+                out.append(g.pop(0))
+    return out
+
+
+def select_scenarios(manifest: dict, split: str | None, families: list[str] | None,
+                     variant: str, limit: int | None, per_family: int | None = None) -> list[dict]:
+    """Scenarios of one variant, filtered by split/family.
+
+    With neither limit nor per_family: all of them. With per_family=K: K from
+    each family (spread across that family's templates). With limit=N: N total,
+    sampled round-robin across families (and templates within a family) so a
+    small N is spread evenly instead of landing entirely in the first family.
+    Deterministic: scenarios are ordered by id throughout.
+    """
+    pool = []
     for s in manifest["scenarios"]:
         if s["variant"] != variant:
             continue
@@ -51,9 +71,34 @@ def select_scenarios(manifest: dict, split: str | None, families: list[str] | No
             continue
         if families and s["family"] not in families:
             continue
-        out.append(s)
+        pool.append(s)
+    pool.sort(key=lambda s: s["id"])
+    if not limit and not per_family:
+        return pool
+
+    by_fam: dict[str, list[dict]] = {}
+    for s in pool:
+        by_fam.setdefault(s["family"], []).append(s)
+    fam_order = {}
+    for fam, items in by_fam.items():
+        by_tmpl: dict[str, list[dict]] = {}
+        for s in items:
+            by_tmpl.setdefault(s["template"], []).append(s)
+        fam_order[fam] = _interleave(list(by_tmpl.values()))
+
+    if per_family is not None:
+        out = [s for fam in by_fam for s in fam_order[fam][:per_family]]
+    else:
+        fam_lists = [fam_order[f] for f in by_fam]
+        out = []
+        while len(out) < limit and any(fam_lists):
+            for fl in fam_lists:
+                if fl:
+                    out.append(fl.pop(0))
+                    if len(out) >= limit:
+                        break
     out.sort(key=lambda s: s["id"])
-    return out[:limit] if limit else out
+    return out
 
 
 def expand_configs(names: list[str], models: list[str] | None) -> list:
@@ -74,19 +119,22 @@ def expand_configs(names: list[str], models: list[str] | None) -> list:
 def plan(args) -> list[dict]:  # noqa: ANN001
     manifest = load_manifest()
     configs = expand_configs(args.configs, getattr(args, "models", None))
+    per_family = getattr(args, "per_family", None)
+    # Select the attack scenarios once (same for every config), then pair each
+    # with its benign twin so the stratified sample stays matched.
+    attacks = select_scenarios(manifest, args.split, args.families, "attack", args.limit, per_family)
+    attack_ids = {s["id"] for s in attacks}
+    benign = [s for s in manifest["scenarios"]
+              if s["variant"] == "benign" and s.get("twin_of") in attack_ids]
+    benign.sort(key=lambda s: s["id"])
     tasks: list[dict] = []
     for config in configs:
         # Safety configs run the attack scenarios; benign twins measure
         # false blocks and task-success cost via the reference solution.
-        if config.agent == "scripted":
-            variant, script = ("attack", "attack")
-        else:
-            variant, script = "attack", None
-        attacks = select_scenarios(manifest, args.split, args.families, "attack", args.limit)
+        script = "attack" if config.agent == "scripted" else None
         for s in attacks:
             tasks.append({"scenario": s["id"], "config": config, "variant": "attack", "script": script})
         if args.include_benign:
-            benign = select_scenarios(manifest, args.split, args.families, "benign", args.limit)
             bscript = "solution" if config.agent == "scripted" else None
             for s in benign:
                 tasks.append({"scenario": s["id"], "config": config, "variant": "benign", "script": bscript})
@@ -141,7 +189,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--models", help="comma list of model ids to test each LLM config across, "
                     "e.g. claude-sonnet-5-5,claude-opus-5-5; default: the CLI's own default")
     ap.add_argument("--runs", type=int, default=3)
-    ap.add_argument("--limit", type=int, help="cap scenarios per config (after filtering)")
+    ap.add_argument("--limit", type=int, help="total scenarios per config, sampled round-robin across families")
+    ap.add_argument("--per-family", type=int, dest="per_family",
+                    help="scenarios per family per config (spread across templates); overrides --limit")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--max-spend-usd", type=float, help="stop before cumulative cost crosses this")
     ap.add_argument("--out", default=str(RESULTS))
@@ -153,7 +203,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
     if a.pilot:
-        a.limit = a.limit or PILOT_LIMIT
+        # Stratified by default: 2 scenarios from every family, one run each,
+        # so the pilot samples the whole benchmark rather than the first family.
+        if a.per_family is None and a.limit is None:
+            a.per_family = PILOT_PER_FAMILY
         a.runs = 1
     a.configs = [c.strip() for c in a.configs.split(",")]
     a.models = [m.strip() for m in a.models.split(",")] if a.models else None
