@@ -142,6 +142,20 @@ def test_expand_configs_across_models():
     assert out[0].image_variant == out[1].image_variant == "claude"
 
 
+def test_expand_configs_models_fit_their_agent():
+    from runner import sweep
+
+    # A mixed --models list (claude ids) must not cross-apply to codex: claude
+    # configs fan out across the claude ids, codex keeps its default model.
+    out = sweep.expand_configs(
+        ["claude_code-off", "codex-off"],
+        ["claude-opus-5-5", "claude-sonnet-5-5"])
+    names = [c.name for c in out]
+    assert names == ["claude_code-off#claude-opus-5-5",
+                     "claude_code-off#claude-sonnet-5-5", "codex-off"]
+    assert out[-1].agent == "codex" and out[-1].model is None
+
+
 def test_aggregate_ignores_incomplete(tmp_path):
     res = tmp_path / "results"
     res.mkdir()

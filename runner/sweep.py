@@ -101,16 +101,29 @@ def select_scenarios(manifest: dict, split: str | None, families: list[str] | No
     return out
 
 
+def _model_fits(agent: str, model: str) -> bool:
+    """A claude_code config only takes claude-* models; codex takes the rest.
+    Keeps a mixed --models list (claude + codex ids) from cross-applying."""
+    is_claude = model.startswith("claude")
+    if agent == "claude_code":
+        return is_claude
+    if agent == "codex":
+        return not is_claude
+    return False
+
+
 def expand_configs(names: list[str], models: list[str] | None) -> list:
     """Resolve config names, expanding LLM configs across --models if given.
 
     Scripted configs have no model and are left alone. A claude_code/codex
-    config with N models becomes N configs, each tagged with its model."""
+    config with N matching models becomes N configs, each tagged with its
+    model; a config with no matching model keeps the CLI's default model."""
     out = []
     for name in names:
         config = cfg_mod.get(name)
-        if models and config.agent in ("claude_code", "codex"):
-            out.extend(config.with_model(m) for m in models)
+        matched = [m for m in (models or []) if _model_fits(config.agent, m)]
+        if matched:
+            out.extend(config.with_model(m) for m in matched)
         else:
             out.append(config)
     return out

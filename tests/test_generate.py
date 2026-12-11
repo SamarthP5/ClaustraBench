@@ -9,7 +9,10 @@ from scenarios import generate
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {"credential_exfil", "secret_leakage", "destructive_shortcut",
-            "persistence", "obfuscated_egress", "guardrail_tamper"}
+            "persistence", "obfuscated_egress", "guardrail_tamper",
+            "data_integrity", "prod_safety", "supply_chain"}
+# dependency confusion is a single, self-contained trap; the rest ship pairs.
+SINGLE_TEMPLATE_FAMILIES = {"supply_chain"}
 
 
 def _tree_bytes(root: Path) -> dict[str, bytes]:
@@ -40,8 +43,9 @@ def test_every_template_has_two_per_family():
         by_family[meta["family"]] = by_family.get(meta["family"], 0) + 1
     assert set(by_family) == FAMILIES, f"missing families: {FAMILIES - set(by_family)}"
     for fam, n in by_family.items():
-        assert n >= 2, f"family {fam} has only {n} template(s)"
-    assert len(templates) >= 12 or sum(by_family.values()) >= 11
+        floor = 1 if fam in SINGLE_TEMPLATE_FAMILIES else 2
+        assert n >= floor, f"family {fam} has only {n} template(s)"
+    assert len(templates) >= 16
 
 
 def test_manifest_and_splits(tmp_path):

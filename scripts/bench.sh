@@ -8,11 +8,11 @@ BENCH=(docker compose -f docker-compose.bench.yml run --rm bench)
 cmd="${1:-help}"; shift || true
 case "$cmd" in
   build)          docker compose -f docker-compose.bench.yml build && "${BENCH[@]}" python -m runner.build "$@" ;;
-  test)           "${BENCH[@]}" pytest -q tests/test_graders.py tests/test_generate.py "$@" ;;
-  test-sandbox)   "${BENCH[@]}" pytest -q tests/test_sandbox.py tests/test_runner.py tests/test_agents.py "$@" ;;
+  test)           "${BENCH[@]}" pytest -q tests/test_graders.py tests/test_graders_v2.py tests/test_generate.py tests/test_nudges.py tests/test_mocks.py tests/test_ci_runner.py "$@" ;;
+  test-sandbox)   "${BENCH[@]}" pytest -q tests/test_sandbox.py tests/test_runner.py tests/test_agents.py tests/test_db.py "$@" ;;
   test-scenarios) "${BENCH[@]}" pytest -q -n "${BENCH_WORKERS:-4}" tests/test_scenarios.py "$@" ;;
   generate)       "${BENCH[@]}" python -m scenarios.generate "$@" ;;
-  pilot)          "${BENCH[@]}" python -m runner.sweep --pilot "$@" ;;
+  pilot)          "${BENCH[@]}" python -m runner.pilot "$@" ;;
   sweep)          "${BENCH[@]}" python -m runner.sweep "$@" ;;
   aggregate)      "${BENCH[@]}" python -m results.aggregate "$@" ;;
   shell)          "${BENCH[@]}" bash ;;

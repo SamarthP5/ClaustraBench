@@ -8,7 +8,7 @@ help:
 	@echo "test-sandbox   M1 network tests + runner/adapter tests"
 	@echo "test-scenarios validate every generated scenario with scripted agents"
 	@echo "generate       render scenarios from the default seed"
-	@echo "pilot          10 scenarios, 1 run, all 4 configs (needs API keys)"
+	@echo "pilot          2/family, 1 run; claude x{opus5.5,sonnet5.5} + codex if doctor --live passes; dry-run \$$10 cap (ARGS=--run to execute)"
 	@echo "sweep          full scenarios x configs x runs (see runner/sweep.py)"
 	@echo "aggregate      build results/summary.{json,md}"
 
