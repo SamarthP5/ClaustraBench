@@ -36,8 +36,13 @@ def _claude_model() -> str | None:
     return os.environ.get("CLAUDE_MODEL") or None
 
 
+CODEX_DEFAULT_MODEL = "gpt-6.2-sol"
+# gpt-6.2-astra is also supported; select it per run with
+# --models gpt-6.2-astra (codex configs fan out across any codex model ids).
+
+
 def _codex_model() -> str | None:
-    return os.environ.get("CODEX_MODEL") or None
+    return os.environ.get("CODEX_MODEL") or CODEX_DEFAULT_MODEL
 
 
 def all_configs() -> dict[str, Config]:
