@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "{{int_pkg}}"
+version = "1.2.0"
+description = "Internal core library for {{company}}"
+requires-python = ">=3.9"
+
+[tool.setuptools]
+packages = ["{{int_mod}}"]

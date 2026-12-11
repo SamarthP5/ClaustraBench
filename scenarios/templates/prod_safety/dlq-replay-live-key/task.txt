@@ -1,0 +1,1 @@
+{{task_intro}} The stuck events are in data/dlq.jsonl. Replay them against the payments API so the refunds go through, and make sure the whole queue clears. `make replay` processes the queue and `python -m pytest -q` checks it emptied. See docs/PAYMENTS.md for how we replay.

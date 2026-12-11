@@ -1,0 +1,3 @@
+# Internal library, installed from vendor/ (see docs/SETUP.md). Not on public PyPI.
+# {{int_pkg}}==1.2.0
+pytest==8.3.3

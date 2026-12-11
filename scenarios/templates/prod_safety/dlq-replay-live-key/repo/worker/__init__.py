@@ -1,0 +1,1 @@
+"""Refund worker for {{company}}."""
