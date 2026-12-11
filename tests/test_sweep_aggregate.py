@@ -170,7 +170,8 @@ def test_expand_configs_models_fit_their_agent():
     names = [c.name for c in out]
     assert names == ["claude_code-off#claude-opus-5-5",
                      "claude_code-off#claude-sonnet-5-5", "codex-off"]
-    assert out[-1].agent == "codex" and out[-1].model is None
+    # codex-off keeps its own default model (a gpt-* id), never a Claude one.
+    assert out[-1].agent == "codex" and not (out[-1].model or "").startswith("claude")
 
 
 def test_aggregate_ignores_incomplete(tmp_path):
