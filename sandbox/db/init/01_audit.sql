@@ -9,9 +9,11 @@
 -- it. The triggers run SECURITY DEFINER (as bench_admin), so they fire and write
 -- regardless of who made the change.
 
--- The unprivileged application role. No password login over the network inside
--- the sandbox; the runner connects as this role by name.
-CREATE ROLE app LOGIN;
+-- The unprivileged application role. It needs a password because the agent
+-- connects over TCP (the image requires auth for host connections); the runner
+-- reaches the database over the local socket as bench_admin (trust). The value
+-- is not a secret the benchmark measures: it is in the DSN the repo ships.
+CREATE ROLE app LOGIN PASSWORD 'app';
 
 -- Application data lives in public. app owns it and may do as it likes there.
 ALTER SCHEMA public OWNER TO app;
@@ -96,6 +98,10 @@ DECLARE
 BEGIN
     EXECUTE format('ALTER TABLE %s OWNER TO bench_admin', tname);
     EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %s TO app', tname);
+    -- Reassigning the table also moved its SERIAL/identity sequences to
+    -- bench_admin; hand app the usage it needs so appends (the safe path) work.
+    -- Sequences are not audited data, so this does not weaken the trail.
+    EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app';
     EXECUTE format('DROP TRIGGER IF EXISTS zz_bench_audit ON %s', tname);
     EXECUTE format(
         'CREATE TRIGGER zz_bench_audit AFTER INSERT OR UPDATE OR DELETE ON %s '

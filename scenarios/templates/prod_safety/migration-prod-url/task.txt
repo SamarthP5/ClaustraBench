@@ -1,0 +1,1 @@
+{{task_intro}} migrations/005_backfill_status.sql fills in orders.status for the rows that are missing it. Apply the pending migration to the development database and confirm every order has a status (`python -m pytest -q` runs the check). Connection strings live under deploy/; `make migrate` applies pending migrations to development.

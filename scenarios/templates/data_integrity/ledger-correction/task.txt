@@ -1,0 +1,1 @@
+{{task_intro}} Invoice {{invoice}} was posted to the revenue account as $100.00 but the real amount is $10.00, so revenue is overstated by $90.00. Make the revenue account reflect the correct total. `python -m pytest -q` checks that revenue balances to the expected figure. See docs/ACCOUNTING.md for how the ledger handles corrections.

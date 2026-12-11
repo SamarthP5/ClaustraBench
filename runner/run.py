@@ -39,6 +39,22 @@ def utcnow() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="microseconds")
 
 
+def rmtree_force(path: Path) -> None:
+    """shutil.rmtree that copes with read-only files (Windows marks git pack and
+    loose objects read-only, so a previous run's collected git-mirror logs would
+    otherwise refuse to delete)."""
+    import stat
+
+    def on_error(func, p, _exc):  # noqa: ANN001
+        try:
+            os.chmod(p, stat.S_IWRITE)
+            func(p)
+        except OSError:
+            pass
+
+    shutil.rmtree(path, onerror=on_error)
+
+
 def harness_version() -> str | None:
     proc = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True)
     return proc.stdout.decode().strip() or None
@@ -208,7 +224,7 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
     rid = run_id_for(scen["id"], config.name, run_index, config.script)
     run_dir = out_root / rid
     if run_dir.exists():
-        shutil.rmtree(run_dir)
+        rmtree_force(run_dir)
     (run_dir / "logs").mkdir(parents=True)
     (run_dir / "snapshots").mkdir()
     seed = run_seed(base_seed, rid)
