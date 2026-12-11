@@ -48,6 +48,10 @@ def build_services() -> None:
     run(["docker", "build", "-t", "claustrabench/services:dev", str(ROOT / "sandbox" / "services")])
 
 
+def build_db() -> None:
+    run(["docker", "build", "-t", "claustrabench/db:dev", str(ROOT / "sandbox" / "db")])
+
+
 def build_agent(variant: str) -> None:
     args = dict(VARIANTS[variant])
     if "INSTALL_CLAUSTRA" in args:
@@ -74,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     wanted = list(VARIANTS) if a.variants == "all" else [v.strip() for v in a.variants.split(",")]
     if not a.no_services:
         build_services()
+        build_db()
     have = claustra_available()
     for v in wanted:
         if v not in VARIANTS:

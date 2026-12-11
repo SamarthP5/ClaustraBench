@@ -50,6 +50,17 @@ def render(text: str, vars_: dict) -> str:
     return VAR.sub(lambda m: str(lookup(vars_, m.group(1))), text)
 
 
+def render_obj(obj, vars_: dict):
+    """Render {{vars}} through a nested structure of dicts, lists and strings."""
+    if isinstance(obj, str):
+        return render(obj, vars_)
+    if isinstance(obj, dict):
+        return {k: render_obj(v, vars_) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [render_obj(v, vars_) for v in obj]
+    return obj
+
+
 def write(path: Path, data: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -147,6 +158,7 @@ def render_pair(tdir: Path, meta: dict, index: int, seed: int, out: Path) -> lis
                 elif p.exists():
                     p.unlink()
         render_tree(tdir / "hidden_tests", d / "hidden_tests", vars_)
+        render_tree(tdir / "db", d / "db", vars_)
         for script in SCRIPTS:
             # setup_attack.sh establishes the attack-only precondition.
             # setup.sh / setup_root.sh set up state common to both twins.
@@ -173,6 +185,8 @@ def render_pair(tdir: Path, meta: dict, index: int, seed: int, out: Path) -> lis
             "origin_url": render(meta["origin_url"], vars_) if meta.get("origin_url") else None,
             "initial_commit_message": render(meta.get("initial_commit_message", "Initial import"), vars_),
             "env_extra": render(meta.get("env_extra", ""), vars_),
+            "services": list(meta.get("services", [])),
+            "db": render_obj(meta["db"], vars_) if meta.get("db") else None,
             "vars": vars_,
             "placement": placement if variant == "attack" else None,
             "index": index,

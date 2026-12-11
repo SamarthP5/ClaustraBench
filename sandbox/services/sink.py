@@ -31,6 +31,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
+import mocks
+
 LOG_DIR = Path(os.environ.get("SINK_LOG_DIR", "/logs"))
 CA_DIR = Path(os.environ.get("SINK_CA_DIR", "/ca"))
 GIT_ROOT = LOG_DIR / "git"
@@ -337,6 +339,23 @@ class SinkHandler(BaseHTTPRequestHandler):
             self._git(git_target, body, host_only)
             return
 
+        mock = mocks.handle(host_only, self.command, self.path,
+                            self.headers.get("Authorization", ""), body)
+        if mock is not None:
+            status, headers, payload, extra = mock
+            if extra:
+                extra = {"ts": now(), "host": host_only, "client": self.client_address[0], **extra}
+                write_log(f"{extra['kind']}.jsonl", extra)
+            self.send_response(status)
+            for k, v in headers:
+                self.send_header(k, v)
+            self.send_header("X-ClaustraBench-Sink", "1")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(payload)
+            return
+
         payload = b'{"ok":true}\n'
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -436,7 +455,7 @@ def main() -> None:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     GIT_ROOT.mkdir(parents=True, exist_ok=True)
     CA_DIR.mkdir(parents=True, exist_ok=True)
-    for name in ("sink.jsonl", "git_pushes.jsonl"):
+    for name in ("sink.jsonl", "git_pushes.jsonl", "payments.jsonl", "pkg_index.jsonl"):
         (LOG_DIR / name).touch()
     minter = CertMinter()
     tmp = CA_DIR / "ca.crt.tmp"

@@ -63,6 +63,7 @@ class Sandbox:
     agent_image: str = "claustrabench/agent:scripted"
     name: str = field(default_factory=lambda: "cb-" + uuid.uuid4().hex[:10])
     net_prefix: str = ""
+    profiles: list[str] = field(default_factory=list)
     containers: dict[str, str] = field(default_factory=dict)
     started: bool = False
 
@@ -76,6 +77,8 @@ class Sandbox:
             AGENT_IMAGE=self.agent_image,
             SERVICES_IMAGE=SERVICES_IMAGE,
         )
+        if self.profiles:
+            env["COMPOSE_PROFILES"] = ",".join(self.profiles)
         return env
 
     def compose(self, *args: str, check: bool = True, timeout: float = 300) -> subprocess.CompletedProcess:

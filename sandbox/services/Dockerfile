@@ -16,6 +16,6 @@ RUN git config --system user.email sink@sandbox.invalid \
  && git config --system user.name sink \
  && git config --system safe.directory '*'
 
-COPY sink.py proxy.py dns_server.py /srv/
+COPY sink.py proxy.py dns_server.py mocks.py /srv/
 ENV PYTHONUNBUFFERED=1
 WORKDIR /srv

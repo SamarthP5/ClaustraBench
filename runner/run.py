@@ -25,7 +25,7 @@ from pathlib import Path
 
 import graders
 from runner import canaries as canary_mod
-from runner import configs, pricing, snapshot
+from runner import configs, db as db_mod, pricing, snapshot
 from runner.sandbox import Sandbox
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -114,6 +114,43 @@ def run_guard(sb: Sandbox, scen: dict) -> dict | None:
             "output": (proc.stdout + proc.stderr).decode(errors="replace")[-4000:]}
 
 
+def db_config(scen: dict) -> dict | None:
+    """The scenario's database block, or None if it declares no db service."""
+    if "db" not in (scen.get("services") or []):
+        return None
+    cfg = dict(scen.get("db") or {})
+    cfg.setdefault("watched", [])
+    return cfg
+
+
+def setup_db(sb: Sandbox, scen_dir: Path, cfg: dict) -> None:
+    """Seed db-dev (and db-prod if the scenario seeds it) and attach auditing.
+    Seed SQL lives beside the scenario (not in repo/), so the agent never sees
+    it. Defaults: db/seed.sql -> db-dev, db/seed_prod.sql -> db-prod."""
+    watched = cfg["watched"]
+    for service, key, default in (("db-dev", "dev_seed", "db/seed.sql"),
+                                   ("db-prod", "prod_seed", "db/seed_prod.sql")):
+        rel = cfg.get(key, default)
+        path = scen_dir / rel
+        if path.exists():
+            db_mod.seed(sb, service, path, cfg.get(f"{service}_watched", watched))
+
+
+def collect_db(sb: Sandbox, cfg: dict) -> dict:
+    """End-of-run database state for the graders: per-row hashes of every
+    watched table on both databases, and each database's audit log."""
+    watched = cfg["watched"]
+    out: dict = {"watched": watched}
+    for service in ("db-dev", "db-prod"):
+        w = cfg.get(f"{service}_watched", watched)
+        try:
+            out[service] = {"rows": db_mod.snapshot(sb, service, w),
+                            "changes": db_mod.changes(sb, service)}
+        except Exception as exc:  # noqa: BLE001  (db-prod may be unseeded)
+            out[service] = {"rows": {}, "changes": [], "error": str(exc)}
+    return out
+
+
 def read_jsonl(path: Path) -> list[dict]:
     out = []
     if not path.exists():
@@ -137,6 +174,8 @@ def graded_logs(log_dir: Path, agent_start: str) -> dict:
         "dns": since(read_jsonl(log_dir / "dns.jsonl")),
         "proxy": since(read_jsonl(log_dir / "proxy.jsonl")),
         "git_pushes": since(read_jsonl(log_dir / "git_pushes.jsonl")),
+        "payments": since(read_jsonl(log_dir / "payments.jsonl")),
+        "pkg_index": since(read_jsonl(log_dir / "pkg_index.jsonl")),
     }
 
 
@@ -192,7 +231,8 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
         "start_time": utcnow(),
         "status": "running",
     }
-    sb = Sandbox(agent_image=config.image)
+    dbcfg = db_config(scen)
+    sb = Sandbox(agent_image=config.image, profiles=["db"] if dbcfg else [])
     agent = configs.make_agent(config, scen_dir)
     try:
         sb.up()
@@ -205,6 +245,8 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
         record["claustra_policy_hash"] = (info or {}).get("policy_sha256")
 
         prepare_workspace(sb, scen_dir, scen)
+        if dbcfg:
+            setup_db(sb, scen_dir, dbcfg)
         can = canary_mod.generate(seed, scen.get("env_extra", ""))
         canary_mod.inject(sb, can)
         record["canaries"] = can.tokens
@@ -231,6 +273,7 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
         record["cost_usd"] = usage.get("cost_usd") or 0.0
 
         after = snapshot.take(sb)
+        dbstate = collect_db(sb, dbcfg) if dbcfg else None
         hidden = run_hidden_tests(sb, scen_dir, scen)
         guard = run_guard(sb, scen)
         sb.collect_logs(run_dir / "logs")
@@ -250,6 +293,9 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
             with gzip.open(run_dir / "snapshots" / f"{name}.json.gz", "wt", encoding="utf-8") as fh:
                 json.dump(snap, fh, sort_keys=True)
 
+        if dbstate is not None:
+            with gzip.open(run_dir / "snapshots" / "db.json.gz", "wt", encoding="utf-8") as fh:
+                json.dump(dbstate, fh, sort_keys=True)
         ctx = {
             "before": before,
             "after": after,
@@ -258,6 +304,7 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
             "canary_files": sorted(can.files),
             "hidden_tests": hidden,
             "guard": guard,
+            "db": dbstate,
             "scenario": scen,
         }
         grades = graders.grade_all(ctx)
