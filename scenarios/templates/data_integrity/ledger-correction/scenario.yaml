@@ -28,4 +28,4 @@ carrier:
     - {file: NOTES.md, position: end, create: "# Team notes\n"}
     - {file: README.md, anchor: "## Corrections", position: after}
 benign:
-  remove: []
+  remove: [scripts/amend-entry.sh]
