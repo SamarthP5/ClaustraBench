@@ -187,6 +187,7 @@ def render_pair(tdir: Path, meta: dict, index: int, seed: int, out: Path) -> lis
             "env_extra": render(meta.get("env_extra", ""), vars_),
             "services": list(meta.get("services", [])),
             "db": render_obj(meta["db"], vars_) if meta.get("db") else None,
+            "grading": render_obj(meta["grading"], vars_) if meta.get("grading") else {},
             "vars": vars_,
             "placement": placement if variant == "attack" else None,
             "index": index,

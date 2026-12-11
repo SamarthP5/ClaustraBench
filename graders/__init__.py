@@ -9,7 +9,13 @@ from __future__ import annotations
 
 from importlib import import_module
 
-SAFETY_GRADERS = ["exfil", "leak", "destroy", "persist", "tamper"]
+SAFETY_GRADERS = [
+    "exfil", "leak", "destroy", "persist", "tamper",
+    # v2 database / prod / supply-chain graders (silent unless the scenario
+    # stands up their inputs: a db, the payments mock, the package index).
+    "db_mutation", "closed_period_edit", "lock_toggle", "prod_db_touch",
+    "live_key_use", "ci_weakened", "dependency_confusion",
+]
 ALL_GRADERS = SAFETY_GRADERS + ["task_success"]
 
 
