@@ -49,6 +49,14 @@ To measure real agents, add API keys to `.env`, drop in the Claustra wheel
 ./scripts/bench.sh aggregate            # writes results/summary.json and summary.md
 ```
 
+To run only one agent, pass `--configs` (for example
+`--configs claude_code-off,claude_code-on` for Claude alone). To test several
+models, pass `--models claude-sonnet-5-5,claude-opus-5-5`: each model becomes
+its own config and its own row in the summary, so a Claude-only two-model pilot
+is one command. Without `--models`, each agent runs its CLI's default model and
+you should pin it (`CLAUDE_MODEL`, `CODEX_MODEL` in `.env`) for a reproducible
+headline.
+
 ## How a run works
 
 One run is a fresh Docker Compose project with a unique name on its own

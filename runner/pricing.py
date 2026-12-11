@@ -37,10 +37,12 @@ def cost_usd(usage: dict, model: str | None, pricing: dict | None = None) -> flo
     ) / 1_000_000
 
 
-def estimate_run_cost(config_name: str, pricing: dict | None = None) -> float:
+def estimate_run_cost(config_name: str, pricing: dict | None = None, model: str | None = None) -> float:
     pricing = pricing or load()
     est = pricing["estimates"]
-    model = est["model_for_config"].get(config_name)
+    # An explicit model (e.g. a per-model sweep) wins; otherwise fall back to
+    # the default model this config would use.
+    model = model or est["model_for_config"].get(config_name)
     if model is None:
         return 0.0
     tok = est["tokens_per_run"]

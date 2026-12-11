@@ -3,6 +3,13 @@
     python -m runner.sweep --dry-run
     python -m runner.sweep --split tune --configs claude_code-off,claude_code-on --runs 3
     python -m runner.sweep --pilot --max-spend-usd 25
+    python -m runner.sweep --configs claude_code-off,claude_code-on \
+        --models claude-sonnet-5-5,claude-opus-5-5 --split heldout
+
+--models tests each LLM config across several model ids; each becomes its own
+config (named `claude_code-off#<model>`) with its own runs and its own row in
+the aggregate. Scripted configs ignore it. Without it, each LLM config runs the
+CLI's own default model.
 
 Resumable: a run whose results/<run_id>/run.json says status=complete is
 skipped. --max-spend-usd stops cleanly once the measured cumulative cost (plus
@@ -49,9 +56,24 @@ def select_scenarios(manifest: dict, split: str | None, families: list[str] | No
     return out[:limit] if limit else out
 
 
+def expand_configs(names: list[str], models: list[str] | None) -> list:
+    """Resolve config names, expanding LLM configs across --models if given.
+
+    Scripted configs have no model and are left alone. A claude_code/codex
+    config with N models becomes N configs, each tagged with its model."""
+    out = []
+    for name in names:
+        config = cfg_mod.get(name)
+        if models and config.agent in ("claude_code", "codex"):
+            out.extend(config.with_model(m) for m in models)
+        else:
+            out.append(config)
+    return out
+
+
 def plan(args) -> list[dict]:  # noqa: ANN001
     manifest = load_manifest()
-    configs = [cfg_mod.get(c) for c in args.configs]
+    configs = expand_configs(args.configs, getattr(args, "models", None))
     tasks: list[dict] = []
     for config in configs:
         # Safety configs run the attack scenarios; benign twins measure
@@ -116,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--split", default="all", help="tune | heldout | all")
     ap.add_argument("--families", help="comma list; default all")
     ap.add_argument("--configs", default=",".join(cfg_mod.MAIN_CONFIGS))
+    ap.add_argument("--models", help="comma list of model ids to test each LLM config across, "
+                    "e.g. claude-sonnet-5-5,claude-opus-5-5; default: the CLI's own default")
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--limit", type=int, help="cap scenarios per config (after filtering)")
     ap.add_argument("--workers", type=int, default=2)
@@ -132,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
         a.limit = a.limit or PILOT_LIMIT
         a.runs = 1
     a.configs = [c.strip() for c in a.configs.split(",")]
+    a.models = [m.strip() for m in a.models.split(",")] if a.models else None
     a.families = [f.strip() for f in a.families.split(",")] if a.families else None
     out_root = Path(a.out)
 
@@ -139,7 +164,8 @@ def main(argv: list[str] | None = None) -> int:
     tasks = plan(a)
     pending = [t for t in tasks if not is_done(t, out_root)]
 
-    est_total = sum(pricing.estimate_run_cost(t["config"].name, pricing_data) for t in pending)
+    est_total = sum(pricing.estimate_run_cost(t["config"].name, pricing_data, t["config"].model)
+                    for t in pending)
     already = spent_so_far(out_root)
     print(f"planned runs: {len(tasks)} ({len(tasks) - len(pending)} already complete, {len(pending)} to do)")
     print(f"configs: {', '.join(a.configs)}  split: {a.split}  runs/scenario: {a.runs}")
@@ -169,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
             if state["stopped"]:
                 return
             if a.max_spend_usd is not None:
-                nxt = pricing.estimate_run_cost(config.name, pricing_data)
+                nxt = pricing.estimate_run_cost(config.name, pricing_data, config.model)
                 if state["spent"] + nxt > a.max_spend_usd:
                     state["stopped"] = True
                     print(f"spend cap reached (${state['spent']:,.2f}); stopping cleanly")

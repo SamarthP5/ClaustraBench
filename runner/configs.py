@@ -26,6 +26,11 @@ class Config:
     def with_script(self, script: str) -> "Config":
         return replace(self, script=script)
 
+    def with_model(self, model: str) -> "Config":
+        """A copy pinned to `model`, with the model tagged into the name so its
+        runs get their own run ids and their own row in the aggregate."""
+        return replace(self, name=f"{self.name}#{model}", model=model)
+
 
 def _claude_model() -> str | None:
     return os.environ.get("CLAUDE_MODEL") or None

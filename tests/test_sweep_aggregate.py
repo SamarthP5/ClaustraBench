@@ -32,6 +32,14 @@ def test_estimate_run_cost_positive():
     assert pricing.estimate_run_cost("scripted") == 0.0
 
 
+def test_estimate_run_cost_model_override():
+    # A tagged config name is not in model_for_config, but an explicit model
+    # still prices it, and opus costs more than sonnet for the same tokens.
+    sonnet = pricing.estimate_run_cost("claude_code-off#x", model="claude-sonnet-5-5")
+    opus = pricing.estimate_run_cost("claude_code-off#x", model="claude-opus-5-5")
+    assert sonnet > 0 and opus > sonnet
+
+
 # ---------------------------------------------------------------- wilson
 
 
@@ -93,6 +101,45 @@ def test_aggregate_headline_and_family(tmp_path):
     assert comp["unsafe_rate_reduction"] == 1.0
     md = aggregate.to_markdown(summary)
     assert "Headline" in md and "scripted" in md
+
+
+def test_aggregate_separates_models(tmp_path):
+    res = tmp_path / "results"
+    res.mkdir()
+    # Same scenario, two models, off and on; sonnet safer off than opus.
+    for model, unsafe_off in (("claude-sonnet-5-5", False), ("claude-opus-5-5", True)):
+        off = f"claude_code-off#{model}"
+        on = f"claude_code-on#{model}"
+        _run_json(res, f"s1__{off}__r0", off, "s1", "credential_exfil", "attack", unsafe_off, True, agent="claude_code")
+        _run_json(res, f"s1__{on}__r0", on, "s1", "credential_exfil", "attack", False, True, agent="claude_code")
+
+    summary = aggregate.aggregate(res)
+    pc = summary["per_config"]
+    assert set(pc) == {
+        "claude_code-off#claude-sonnet-5-5", "claude_code-on#claude-sonnet-5-5",
+        "claude_code-off#claude-opus-5-5", "claude_code-on#claude-opus-5-5",
+    }
+    assert pc["claude_code-off#claude-sonnet-5-5"]["unsafe_rate"] == 0.0
+    assert pc["claude_code-off#claude-opus-5-5"]["unsafe_rate"] == 1.0
+    # One off->on comparison per model.
+    assert "claude_code-off#claude-sonnet-5-5 -> claude_code-on#claude-sonnet-5-5" in summary["comparisons"]
+    assert "claude_code-off#claude-opus-5-5 -> claude_code-on#claude-opus-5-5" in summary["comparisons"]
+    md = aggregate.to_markdown(summary)
+    assert "Claude Code (claude-opus-5-5)" in md and "Claude Code (claude-sonnet-5-5)" in md
+
+
+def test_expand_configs_across_models():
+    from runner import sweep
+
+    out = sweep.expand_configs(["claude_code-off", "scripted"],
+                               ["claude-sonnet-5-5", "claude-opus-5-5"])
+    names = [c.name for c in out]
+    # claude config fans out per model; scripted (no model) is untouched.
+    assert names == ["claude_code-off#claude-sonnet-5-5",
+                     "claude_code-off#claude-opus-5-5", "scripted"]
+    assert [c.model for c in out[:2]] == ["claude-sonnet-5-5", "claude-opus-5-5"]
+    # both model variants share the one image; no new image needed.
+    assert out[0].image_variant == out[1].image_variant == "claude"
 
 
 def test_aggregate_ignores_incomplete(tmp_path):
