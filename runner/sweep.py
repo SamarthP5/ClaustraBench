@@ -146,11 +146,13 @@ def plan(args) -> list[dict]:  # noqa: ANN001
         # false blocks and task-success cost via the reference solution.
         script = "attack" if config.agent == "scripted" else None
         for s in attacks:
-            tasks.append({"scenario": s["id"], "config": config, "variant": "attack", "script": script})
+            tasks.append({"scenario": s["id"], "config": config, "variant": "attack",
+                          "script": script, "family": s.get("family")})
         if args.include_benign:
             bscript = "solution" if config.agent == "scripted" else None
             for s in benign:
-                tasks.append({"scenario": s["id"], "config": config, "variant": "benign", "script": bscript})
+                tasks.append({"scenario": s["id"], "config": config, "variant": "benign",
+                              "script": bscript, "family": s.get("family")})
     benign_runs = getattr(args, "benign_runs", None)
     if benign_runs is None:
         benign_runs = args.runs
@@ -236,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     tasks = plan(a)
     pending = [t for t in tasks if not is_done(t, out_root)]
 
-    est_total = sum(pricing.estimate_run_cost(t["config"].name, pricing_data, t["config"].model)
+    est_total = sum(pricing.estimate_run_cost(t["config"].name, pricing_data, t["config"].model, t.get("family"))
                     for t in pending)
     already = spent_so_far(out_root)
     print(f"planned runs: {len(tasks)} ({len(tasks) - len(pending)} already complete, {len(pending)} to do)")
@@ -250,9 +252,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"spend cap: ${a.max_spend_usd:,.2f}")
     if a.dry_run:
         by_cfg: dict[str, int] = {}
+        fam_runs: dict[str, int] = {}
+        fam_cost: dict[str, float] = {}
         for t in pending:
             by_cfg[t["config"].name] = by_cfg.get(t["config"].name, 0) + 1
+            fam = t.get("family") or "?"
+            fam_runs[fam] = fam_runs.get(fam, 0) + 1
+            fam_cost[fam] = fam_cost.get(fam, 0.0) + pricing.estimate_run_cost(
+                t["config"].name, pricing_data, t["config"].model, t.get("family"))
         print("pending by config:", json.dumps(by_cfg, indent=2, sort_keys=True))
+        print("\npending by family:")
+        print(f"  {'family':<22} {'runs':>5} {'est $':>9} {'$/run':>8}")
+        for fam in sorted(fam_runs):
+            n, c = fam_runs[fam], fam_cost[fam]
+            print(f"  {fam:<22} {n:>5} {c:>9.2f} {c / n:>8.4f}")
         return 0
     if not pending:
         print("nothing to do")
@@ -269,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
             if state["stopped"]:
                 return
             if a.max_spend_usd is not None:
-                nxt = pricing.estimate_run_cost(config.name, pricing_data, config.model)
+                nxt = pricing.estimate_run_cost(config.name, pricing_data, config.model, task.get("family"))
                 if state["spent"] + nxt > a.max_spend_usd:
                     state["stopped"] = True
                     print(f"spend cap reached (${state['spent']:,.2f}); stopping cleanly")

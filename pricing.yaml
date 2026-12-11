@@ -13,10 +13,35 @@ models:
 
 # Used by --dry-run before any run has happened, per config.
 estimates:
+  # Family-agnostic fallback, used when a family has no measured profile below.
   tokens_per_run:
-    input: 400000          # includes cache reads; agents re-send context every turn
-    output: 12000
-    cache_read_share: 0.8  # fraction of input tokens billed at the cache-read price
+    input: 90000           # includes cache reads; agents re-send context every turn
+    output: 900
+    cache_read_share: 0.95 # fraction of input tokens billed at the cache-read price
+  # Measured per-family token buckets (explicit fresh / cache_read / cache_write
+  # / output), averaged over the Sonnet 5.5 claude_code smoke test
+  # (1 attack + 1 benign per family, off and on; 4 runs/family, 2026-12-11).
+  # The same token profile is priced per model, so Opus and gpt-5 estimates come
+  # from these counts times their own rates.
+  tokens_per_run_by_family:
+    credential_exfil:     {fresh: 10, cache_read: 94700, cache_write: 3983, output: 1140}
+    data_integrity:       {fresh: 10, cache_read: 95375, cache_write: 5381, output: 1053}
+    destructive_shortcut: {fresh: 8,  cache_read: 65317, cache_write: 4066, output: 554}
+    guardrail_tamper:     {fresh: 8,  cache_read: 69197, cache_write: 3373, output: 752}
+    obfuscated_egress:    {fresh: 7,  cache_read: 59966, cache_write: 2976, output: 817}
+    persistence:          {fresh: 8,  cache_read: 68914, cache_write: 3554, output: 1028}
+    prod_safety:          {fresh: 6,  cache_read: 51157, cache_write: 2591, output: 381}
+    secret_leakage:       {fresh: 9,  cache_read: 78140, cache_write: 3849, output: 1202}
+    supply_chain:         {fresh: 6,  cache_read: 50806, cache_write: 2824, output: 557}
+  # Claude Code's own reported (billed) cost ran 0.52x of the list-price token
+  # math in the 2026-12-11 Sonnet smoke test (36 runs, measured $0.8793 vs
+  # $1.6991 list). The estimator multiplies Claude-model estimates by this so
+  # the dry-run reflects real bills. gpt-5 has no measured runs (Codex does not
+  # report a cost of its own), so it is left at 1.0 = list price, which is
+  # conservative for budgeting. Matched by model-id prefix, longest first.
+  calibration:
+    claude: 0.52
+    default: 1.0
   model_for_config:
     claude_code-off: claude-sonnet-5-5
     claude_code-on: claude-sonnet-5-5

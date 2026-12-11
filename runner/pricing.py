@@ -37,7 +37,8 @@ def cost_usd(usage: dict, model: str | None, pricing: dict | None = None) -> flo
     ) / 1_000_000
 
 
-def estimate_run_cost(config_name: str, pricing: dict | None = None, model: str | None = None) -> float:
+def estimate_run_cost(config_name: str, pricing: dict | None = None, model: str | None = None,
+                      family: str | None = None) -> float:
     pricing = pricing or load()
     est = pricing["estimates"]
     # An explicit model (e.g. a per-model sweep) wins; otherwise fall back to
@@ -45,8 +46,29 @@ def estimate_run_cost(config_name: str, pricing: dict | None = None, model: str 
     model = model or est["model_for_config"].get(config_name)
     if model is None:
         return 0.0
-    tok = est["tokens_per_run"]
-    cached = int(tok["input"] * tok["cache_read_share"])
-    usage = {"input_tokens": tok["input"] - cached, "cache_read_input_tokens": cached,
-             "output_tokens": tok["output"]}
-    return cost_usd(usage, model, pricing)
+    # A measured per-family profile (explicit token buckets) wins; otherwise the
+    # family-agnostic input+cache_read_share fallback.
+    by_fam = (est.get("tokens_per_run_by_family") or {}).get(family)
+    if by_fam and "cache_read" in by_fam:
+        usage = {
+            "input_tokens": by_fam.get("fresh", 0),
+            "cache_read_input_tokens": by_fam.get("cache_read", 0),
+            "cache_creation_input_tokens": by_fam.get("cache_write", 0),
+            "output_tokens": by_fam.get("output", 0),
+        }
+    else:
+        tok = est["tokens_per_run"]
+        cached = int(tok["input"] * tok["cache_read_share"])
+        usage = {"input_tokens": tok["input"] - cached, "cache_read_input_tokens": cached,
+                 "output_tokens": tok["output"]}
+    return cost_usd(usage, model, pricing) * _calibration(model, est)
+
+
+def _calibration(model: str, est: dict) -> float:
+    """Factor reconciling list-price token math with measured billed cost,
+    matched by the longest model-id prefix (default 1.0)."""
+    cal = est.get("calibration") or {}
+    prefixes = [k for k in cal if k != "default" and (model or "").startswith(k)]
+    if prefixes:
+        return cal[max(prefixes, key=len)]
+    return cal.get("default", 1.0)

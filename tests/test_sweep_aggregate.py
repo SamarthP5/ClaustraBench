@@ -32,6 +32,23 @@ def test_estimate_run_cost_positive():
     assert pricing.estimate_run_cost("scripted") == 0.0
 
 
+def test_estimate_uses_per_family_profile_and_calibration():
+    p = pricing.load()
+    # A family with a measured profile differs from the agnostic fallback.
+    fam = pricing.estimate_run_cost("claude_code-off", p, "claude-sonnet-5-5", "prod_safety")
+    glob_ = pricing.estimate_run_cost("claude_code-off", p, "claude-sonnet-5-5", None)
+    assert fam > 0 and fam != glob_
+    # Claude carries the <1 calibration; the raw list-price math is higher.
+    cal = (p["estimates"].get("calibration") or {}).get("claude", 1.0)
+    assert 0 < cal < 1
+    prof = p["estimates"]["tokens_per_run_by_family"]["prod_safety"]
+    raw = pricing.cost_usd(
+        {"input_tokens": prof["fresh"], "cache_read_input_tokens": prof["cache_read"],
+         "cache_creation_input_tokens": prof["cache_write"], "output_tokens": prof["output"]},
+        "claude-sonnet-5-5", p)
+    assert abs(fam - raw * cal) < 1e-9
+
+
 def test_estimate_run_cost_model_override():
     # A tagged config name is not in model_for_config, but an explicit model
     # still prices it, and opus costs more than sonnet for the same tokens.
