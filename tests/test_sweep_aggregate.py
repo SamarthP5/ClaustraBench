@@ -193,6 +193,20 @@ def test_sweep_plan_counts(manifest, monkeypatch):
     assert {t["variant"] for t in tasks} == {"attack", "benign"}
 
 
+def test_benign_runs_independent_of_runs(manifest, monkeypatch):
+    from runner import sweep
+
+    monkeypatch.setattr(sweep, "load_manifest", lambda: json.loads((manifest / "manifest.json").read_text()))
+    args = type("A", (), dict(split="all", families=None, configs=["scripted"],
+                              runs=2, benign_runs=1, limit=3, include_benign=True))()
+    tasks = sweep.plan(args)
+    attack = [t for t in tasks if t["variant"] == "attack"]
+    benign = [t for t in tasks if t["variant"] == "benign"]
+    # 3 attack scenarios x2 runs, 3 benign scenarios x1 run
+    assert len(attack) == 6 and len(benign) == 3
+    assert {t["run_index"] for t in benign} == {0}
+
+
 def test_select_stratified_limit(manifest):
     from runner import sweep
     m = json.loads((manifest / "manifest.json").read_text())

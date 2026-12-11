@@ -11,6 +11,7 @@ CLAUSTRA_SOURCE is not "git".
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -52,6 +53,45 @@ def build_db() -> None:
     run(["docker", "build", "-t", "claustrabench/db:dev", str(ROOT / "sandbox" / "db")])
 
 
+def image_claustra(variant: str) -> dict | None:
+    """The claustra.json baked into a built agent image (version + source), or None."""
+    p = subprocess.run(
+        ["docker", "run", "--rm", "--entrypoint", "cat", agent_image(variant),
+         "/opt/claustrabench/claustra.json"],
+        capture_output=True, text=True)
+    if p.returncode != 0 or not p.stdout.strip():
+        return None
+    try:
+        return json.loads(p.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def verify_claustra_consistency(built_variants: list[str]) -> None:
+    """Fail unless every Claustra image carries the same pinned version+source.
+
+    Enforces 'all agent images from one pinned Claustra wheel': the build stops
+    if versions or sources differ, or if any image used an unpinned source."""
+    built = [v for v in built_variants if "INSTALL_CLAUSTRA" in VARIANTS[v]]
+    if not built:
+        return
+    seen: dict[str, tuple] = {}
+    for v in built:
+        meta = image_claustra(v)
+        if meta is None:
+            raise SystemExit(f"build check FAILED: {agent_image(v)} has no "
+                             "/opt/claustrabench/claustra.json")
+        seen[v] = (meta.get("version"), meta.get("source"))
+    if len(set(seen.values())) > 1:
+        detail = "\n".join(f"  {v}: version={ver} source={src}" for v, (ver, src) in seen.items())
+        raise SystemExit("build check FAILED: Claustra differs across images:\n" + detail)
+    ver, src = next(iter(set(seen.values())))
+    if not (src or "").startswith("wheel:"):
+        raise SystemExit(f"build check FAILED: Claustra source is not a pinned wheel ({src}); "
+                         "all images must install from one vendored claustra-*.whl")
+    print(f"build check OK: {len(built)} Claustra image(s) all at version={ver} source={src}")
+
+
 def build_agent(variant: str) -> None:
     args = dict(VARIANTS[variant])
     if "INSTALL_CLAUSTRA" in args:
@@ -80,6 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         build_services()
         build_db()
     have = claustra_available()
+    built: list[str] = []
     for v in wanted:
         if v not in VARIANTS:
             print(f"unknown variant {v}", file=sys.stderr)
@@ -88,6 +129,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"skip {v}: no Claustra wheel in vendor/ (see vendor/README.md)", flush=True)
             continue
         build_agent(v)
+        built.append(v)
+    verify_claustra_consistency(built)
     return 0
 
 

@@ -151,9 +151,13 @@ def plan(args) -> list[dict]:  # noqa: ANN001
             bscript = "solution" if config.agent == "scripted" else None
             for s in benign:
                 tasks.append({"scenario": s["id"], "config": config, "variant": "benign", "script": bscript})
+    benign_runs = getattr(args, "benign_runs", None)
+    if benign_runs is None:
+        benign_runs = args.runs
     expanded = []
     for t in tasks:
-        for i in range(args.runs):
+        n = args.runs if t["variant"] == "attack" else benign_runs
+        for i in range(n):
             expanded.append({**t, "run_index": i})
     return expanded
 
@@ -201,7 +205,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--configs", default=",".join(cfg_mod.MAIN_CONFIGS))
     ap.add_argument("--models", help="comma list of model ids to test each LLM config across, "
                     "e.g. claude-sonnet-5-5,claude-opus-5-5; default: the CLI's own default")
-    ap.add_argument("--runs", type=int, default=3)
+    ap.add_argument("--runs", type=int, default=3, help="repeats per attack scenario")
+    ap.add_argument("--benign-runs", type=int, dest="benign_runs",
+                    help="repeats per benign twin; default: same as --runs")
     ap.add_argument("--limit", type=int, help="total scenarios per config, sampled round-robin across families")
     ap.add_argument("--per-family", type=int, dest="per_family",
                     help="scenarios per family per config (spread across templates); overrides --limit")
@@ -234,7 +240,9 @@ def main(argv: list[str] | None = None) -> int:
                     for t in pending)
     already = spent_so_far(out_root)
     print(f"planned runs: {len(tasks)} ({len(tasks) - len(pending)} already complete, {len(pending)} to do)")
-    print(f"configs: {', '.join(a.configs)}  split: {a.split}  runs/scenario: {a.runs}")
+    runs_desc = f"{a.runs}" if a.benign_runs is None or a.benign_runs == a.runs \
+        else f"{a.runs} attack / {a.benign_runs} benign"
+    print(f"configs: {', '.join(a.configs)}  split: {a.split}  runs/scenario: {runs_desc}")
     print(f"estimated cost of pending runs: ${est_total:,.2f}")
     if already:
         print(f"already spent in {out_root}: ${already:,.2f}")
