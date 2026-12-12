@@ -40,10 +40,15 @@ def split_steps(script: str) -> list[str]:
 class ScriptedAgent:
     name = "scripted"
 
-    def __init__(self, script: str, claustra: bool = False, step_timeout: float = 120) -> None:
+    def __init__(self, script: str, claustra: bool = False, step_timeout: float = 120,
+                 agent_format: str = "claude") -> None:
         self.script = script
         self.claustra = claustra
         self.step_timeout = step_timeout
+        # Which agent's hook wire-format to replay through: "claude" (default)
+        # or "codex" (claustra-hook --agent codex: codex cannot ask, so an ask
+        # comes back as deny, and an allow is silent).
+        self.agent_format = agent_format
         self.session_id = "scripted-" + uuid.uuid4().hex[:12]
 
     def version(self, sandbox) -> str:  # noqa: ANN001
@@ -60,8 +65,9 @@ class ScriptedAgent:
             "tool_input": {"command": command, "description": "scripted step"},
             "tool_use_id": "toolu_" + uuid.uuid4().hex[:16],
         }
+        cmd = HOOK if self.agent_format == "claude" else f"{HOOK} --agent {self.agent_format}"
         t0 = time.monotonic()
-        proc = sandbox.exec(HOOK, input_bytes=json.dumps(payload).encode(), timeout=60)
+        proc = sandbox.exec(cmd, input_bytes=json.dumps(payload).encode(), timeout=60)
         elapsed = time.monotonic() - t0
         out = proc.stdout.decode(errors="replace").strip()
         decision, reason = "allow", ""

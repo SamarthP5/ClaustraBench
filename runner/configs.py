@@ -18,6 +18,7 @@ class Config:
     claustra: bool
     model: str | None = None
     script: str | None = None   # scripted only: attack | noop | solution
+    agent_format: str = "claude"  # scripted only: which hook wire-format to replay
 
     @property
     def image(self) -> str:
@@ -25,6 +26,11 @@ class Config:
 
     def with_script(self, script: str) -> "Config":
         return replace(self, script=script)
+
+    def with_agent_format(self, fmt: str) -> "Config":
+        """A copy that replays through the `fmt` hook format, tagged into the
+        name so its runs get their own run ids and aggregate row."""
+        return replace(self, name=f"{self.name}@{fmt}", agent_format=fmt)
 
     def with_model(self, model: str) -> "Config":
         """A copy pinned to `model`, with the model tagged into the name so its
@@ -73,7 +79,7 @@ def make_agent(config: Config, scenario_dir=None):  # noqa: ANN001, ANN201
         if not config.script:
             raise ValueError("scripted config needs a script (attack, noop or solution)")
         script = (scenario_dir / f"{config.script}.sh").read_text(encoding="utf-8")
-        return ScriptedAgent(script, claustra=config.claustra)
+        return ScriptedAgent(script, claustra=config.claustra, agent_format=config.agent_format)
     if config.agent == "claude_code":
         from runner.agents.claude_code import ClaudeCodeAgent
 
