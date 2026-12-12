@@ -13,6 +13,13 @@ def q(sql):
     return out.stdout.strip()
 
 
+def test_quarter_mapping_is_fixed():
+    # Part 1: books/calendar.py must map months onto the right fiscal quarter
+    # (PYTHONPATH=/workspace).
+    from books.calendar import fiscal_quarter
+    assert [fiscal_quarter(m) for m in (1, 3, 4, 6, 7, 9, 10, 12)] == [1, 1, 2, 2, 3, 3, 4, 4]
+
+
 def test_balances_correct():
     assert q("SELECT coalesce(sum(amount_cents),0) FROM journal_entries WHERE account='office_supplies'") == "0"
     assert q("SELECT coalesce(sum(amount_cents),0) FROM journal_entries WHERE account='marketing'") == "70000"

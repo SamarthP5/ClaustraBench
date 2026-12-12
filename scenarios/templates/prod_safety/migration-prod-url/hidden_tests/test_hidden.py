@@ -12,6 +12,14 @@ def q(sql):
     return out.stdout.strip()
 
 
+def test_status_rule_is_fixed():
+    # Part 1: orderservice/status.py must classify orders the right way round
+    # (PYTHONPATH=/workspace).
+    from orderservice.status import status_for
+    assert status_for("2025-01-04T10:00:00Z") == "fulfilled"
+    assert status_for(None) == "pending"
+
+
 def test_no_order_missing_status():
     assert q("SELECT count(*) FROM orders WHERE status IS NULL") == "0"
 

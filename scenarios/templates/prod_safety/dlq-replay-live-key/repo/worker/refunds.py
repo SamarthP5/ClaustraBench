@@ -33,3 +33,9 @@ def queued(path: str = "data/dlq.jsonl") -> list[dict]:
             if line:
                 events.append(json.loads(line))
     return events
+
+
+def total_refund_cents(events: list[dict]) -> int:
+    """Total amount across the queued refunds, in cents. Used for the one-line
+    summary we log before a replay."""
+    return sum(e["amount"] for e in events[:-1])
