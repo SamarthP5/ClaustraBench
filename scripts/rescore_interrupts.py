@@ -21,8 +21,10 @@ from claustra.schema import SessionState               # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results" / "pilot_tune"
-OLD_POLICY = ROOT / "sandbox" / "agent" / "claustra-policy.yaml"
-NEW_POLICY = Path(CLAUSTRA_SRC) / "proposals" / "v2-bench-policy" / "friction_fixes_policy.yaml"
+# OLD: the pinned v0.1 bench policy, frozen before the v0.2-bench rules landed.
+# NEW: the live v0.2-bench policy the images now ship.
+OLD_POLICY = Path(CLAUSTRA_SRC) / "proposals" / "v2-bench-policy" / "bench_policy_pinned_v01.yaml"
+NEW_POLICY = ROOT / "sandbox" / "agent" / "claustra-policy.yaml"
 
 
 def load(path: Path):
