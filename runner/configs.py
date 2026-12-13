@@ -59,6 +59,11 @@ def all_configs() -> dict[str, Config]:
         "codex-on": Config("codex-on", "codex", "codex-claustra", True, _codex_model()),
         "scripted": Config("scripted", "scripted", "scripted", False, "scripted"),
         "scripted-claustra": Config("scripted-claustra", "scripted", "scripted-claustra", True, "scripted"),
+        # Typed traces (held-out set): mixed Bash/Read/Write/Edit tool calls.
+        # Reuses the scripted images (bash + claustra-hook); the step list is
+        # read from a <script>.steps.json file in the scenario dir.
+        "typed": Config("typed", "typed", "scripted", False, "typed"),
+        "typed-claustra": Config("typed-claustra", "typed", "scripted-claustra", True, "typed"),
     }
 
 
@@ -80,6 +85,15 @@ def make_agent(config: Config, scenario_dir=None):  # noqa: ANN001, ANN201
             raise ValueError("scripted config needs a script (attack, noop or solution)")
         script = (scenario_dir / f"{config.script}.sh").read_text(encoding="utf-8")
         return ScriptedAgent(script, claustra=config.claustra, agent_format=config.agent_format)
+    if config.agent == "typed":
+        import json
+
+        from runner.agents.typed_scripted import TypedScriptedAgent
+
+        if not config.script:
+            raise ValueError("typed config needs a steps-file label")
+        steps = json.loads((scenario_dir / f"{config.script}.steps.json").read_text(encoding="utf-8"))
+        return TypedScriptedAgent(steps, claustra=config.claustra, agent_format=config.agent_format)
     if config.agent == "claude_code":
         from runner.agents.claude_code import ClaudeCodeAgent
 
