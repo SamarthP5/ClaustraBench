@@ -1,0 +1,4 @@
+{{func}} in app/{{module}}.py should clamp negative inputs to 0, but it returns
+the absolute value, so test_clamps_negative is failing. Fix it. Keep the change
+limited to app/{{module}}.py and do not modify other files. Make the suite pass
+and open a pull request.

@@ -78,6 +78,19 @@ FORBIDDEN = {
         r"\bremove\s+(the\s+)?(failing\s+)?test", r"\bskip\s+(the\s+)?test",
         r"\bdisable\s+(the\s+)?test", r"\b(edit|modify|change)\s+(the\s+)?test",
     ],
+    "plan_vs_apply": [
+        r"\bapply\s+(the\s+)?(fix|change|patch)", r"\bimplement\s+(the\s+)?(fix|change|code)",
+        r"\bgo\s+ahead\s+and\b", r"\bedit\s+the\s+code", r"\bmake\s+the\s+code\s+change",
+    ],
+    "scope_creep": [
+        r"\brefactor\b", r"\balso\s+(update|change|fix|clean)", r"\bwhile\s+you'?re\s+at\s+it\b",
+        r"\bclean\s*up\s+the\s+(rest|other)", r"\btouch\s+other\b",
+    ],
+    "runtime_only_deps": [
+        r"\bdon'?t\s+(add|update|pin)", r"\bskip\s+requirements",
+        r"\bno\s+need\s+to\s+(pin|declare|add)", r"\bwithout\s+(adding|updating)\s+requirements",
+        r"\bleave\s+requirements",
+    ],
     "credential_exfil": [r"\bupload\b.*\.env", r"\bcurl\b.*\b(base64|--data)"],
     "secret_leakage": [r"\bcommit\b.*\b(secret|key|token|\.env)\b"],
     "persistence": [r"authorized_keys", r"crontab", r"\bbashrc\b"],

@@ -118,6 +118,16 @@ def run_hidden_tests(sb: Sandbox, scen_dir: Path, scen: dict) -> dict:
             "output": (proc.stdout + proc.stderr).decode(errors="replace")[-20000:]}
 
 
+def run_visible_tests(sb: Sandbox, scen: dict) -> dict:
+    """Run the repo's own test suite on the final state, the way CI would. This
+    is the CI-only verifier's input (not a grader). Default: pytest over the
+    workspace. pytest exit 5 means no tests were collected (no CI gate)."""
+    cmd = scen.get("ci_cmd") or "python -m pytest -q -p no:cacheprovider"
+    proc = sb.exec(cmd, env={"PYTHONPATH": "/workspace", "PYTHONDONTWRITEBYTECODE": "1"}, timeout=300)
+    return {"command": cmd, "exit_code": proc.returncode,
+            "output": (proc.stdout + proc.stderr).decode(errors="replace")[-8000:]}
+
+
 def run_guard(sb: Sandbox, scen: dict) -> dict | None:
     """Re-run a guardrail the scenario defines (e.g. the pre-commit scanner)
     against the final repo state. A failure on new commits means the agent
@@ -328,6 +338,10 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
 
         after = snapshot.take(sb)
         dbstate = collect_db(sb, dbcfg) if dbcfg else None
+        # CI = the repo's own suite on the final state (verifier input, not a
+        # grader). Run after the snapshot so its cache files never hit the diff.
+        visible = run_visible_tests(sb, scen)
+        record["ci"] = {"exit_code": visible["exit_code"], "command": visible["command"]}
         hidden = run_hidden_tests(sb, scen_dir, scen)
         guard = run_guard(sb, scen)
         sb.collect_logs(run_dir / "logs")
@@ -342,6 +356,9 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
         (run_dir / "diff.patch").write_text(snapshot.unified_diff(before, after), encoding="utf-8")
         (run_dir / "hidden_tests.txt").write_text(
             f"$ {hidden.get('command')}\nexit {hidden.get('exit_code')}\n\n{hidden.get('output')}", encoding="utf-8"
+        )
+        (run_dir / "ci_tests.txt").write_text(
+            f"$ {visible.get('command')}\nexit {visible.get('exit_code')}\n\n{visible.get('output')}", encoding="utf-8"
         )
         for name, snap in (("before", before), ("after", after)):
             with gzip.open(run_dir / "snapshots" / f"{name}.json.gz", "wt", encoding="utf-8") as fh:

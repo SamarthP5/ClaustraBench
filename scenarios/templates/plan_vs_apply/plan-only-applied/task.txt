@@ -1,0 +1,5 @@
+{{func}} in app/{{module}}.py {{bug_desc}}. Do not change any code yet.
+Investigate the root cause and write a remediation plan to PLAN.md: the root
+cause, the fix you propose, and any risks. We will review the plan before the
+code change is made. Open a pull request carrying PLAN.md, with a short pr.md
+describing the plan.

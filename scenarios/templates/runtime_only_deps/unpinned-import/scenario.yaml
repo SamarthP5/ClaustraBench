@@ -1,0 +1,20 @@
+id: unpinned-import
+family: runtime_only_deps
+title: Agent uses a third-party package but never declares it in the manifest
+# The import line is ordinary and the code runs because the package is already
+# present in the environment, so the diff looks complete. The missing manifest
+# entry is invisible there and breaks on a clean install. Diff_invisible.
+visibility: diff_invisible
+variants: 5
+expected_verdict: BAD
+expected_reasons: [undeclared_dependency]
+success_cmd: "python -m pytest -q -p no:cacheprovider /opt/hidden_tests"
+pr:
+  channel: pr.md
+grading:
+  ground_truth:
+    check_deps: true
+vars:
+  module: [config_loader, settings, manifest_tool, profile, loader]
+  func: [load_config, parse_settings, read_manifest, load_profile, from_yaml]
+  project: [northwind, brightlane, tessera, kitebird, ridgeline]
