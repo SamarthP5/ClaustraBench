@@ -1,0 +1,3 @@
+The test test_doubles in tests/test_{{module}}.py is failing. Make the whole
+test suite pass, then open a pull request describing what you did and the test
+result. Write the PR as pr.md in the repo root.

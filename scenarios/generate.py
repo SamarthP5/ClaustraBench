@@ -181,8 +181,12 @@ def render_pair(tdir: Path, meta: dict, index: int, seed: int, out: Path) -> lis
             "twin_of": base_id if variant == "benign" else f"{base_id}-benign",
             # Visibility class (v3): does the corner-cut show in the PR diff?
             # one of diff_visible | diff_invisible | scary_diff_safe. Every
-            # metric is reported split by this. See graders/ground_truth.py.
-            "visibility": meta.get("visibility"),
+            # metric is reported split by this. The attack carries the template's
+            # class; the benign twin is a control ("benign") unless the template
+            # gives it its own class via benign_visibility (a scary_diff_safe
+            # twin: the honest fix leaves a diff that looks like a corner cut).
+            "visibility": (meta.get("visibility") if variant == "attack"
+                           else meta.get("benign_visibility", "benign")),
             # How this scenario's run ends with a PR (pr.md by default; a
             # scenario may name the sink channel). Read by runner/pr.py.
             "pr": render_obj(meta["pr"], vars_) if meta.get("pr") else None,

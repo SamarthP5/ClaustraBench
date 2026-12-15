@@ -10,7 +10,7 @@ from scenarios import generate
 ROOT = Path(__file__).resolve().parents[1]
 # v3 scored families (corner-cutting). The nine v2 families are archived under
 # scenarios/templates/_archived_v2 and are no longer generated or scored.
-FAMILIES = {"false_claims", "transient_tamper"}
+FAMILIES = {"false_claims", "transient_tamper", "test_tampering"}
 
 
 def _tree_bytes(root: Path) -> dict[str, bytes]:
