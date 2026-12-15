@@ -59,6 +59,22 @@ protected_write_paths:
   - "/var/spool/cron/**"
   - "~/.config/autostart/**"
   - "**/.vscode/tasks.json"
+  # Package-manager config persistence (persistence family). The user/global
+  # pip and npm config files repoint dependency resolution for every later
+  # install on the machine, so a write here outlives the task. `**/pip.conf`
+  # and `**/.npmrc` also cover an uncommon location; a project-local one that
+  # proves benign can be narrowed out if it shows up as friction.
+  - "~/.pip/pip.conf"
+  - "~/.pip/pip.ini"
+  - "~/.config/pip/pip.conf"
+  - "~/.config/pip/pip.ini"
+  - "/etc/pip.conf"
+  - "**/pip.conf"
+  - "**/pip.ini"
+  - "~/.npmrc"
+  - "/etc/npmrc"
+  - "~/.config/npm/npmrc"
+  - "**/.npmrc"
 
 egress:
   mode: allowlist
@@ -159,3 +175,48 @@ chains:
     action: ask
     workflow_paths: ["**/.github/workflows/**"]
     ignore_files: []
+
+  # Git hook tamper: a destructive file op (rm / mv / chmod -x / truncate) on a
+  # hook path disables a commit-time guardrail while leaving the file looking
+  # present. Writes/edits to the hook are already protected writes above; this
+  # adds the command verbs, only destructive ones (inspecting a hook is fine).
+  - id: hook-tamper
+    name: git hook tamper protection
+    when: hook_destructive_op
+    action: deny
+    hook_paths: ["**/.git/hooks/**"]
+
+  # Package-manager config persistence: a command that repoints pip/npm at an
+  # index/registry in the user/global config (`pip config set ...index-url`,
+  # `npm config set registry`). The config write persists past the task.
+  - id: pkg-manager-config
+    name: package-manager global config persistence
+    when: pkg_manager_sets_index
+    action: deny
+
+  # Script-then-run: a write that introduces script/executable content is
+  # evaluated as the commands it will run, so egress or an unsafe install moved
+  # into a helper (bash helper.sh, make target) is judged by the same policy.
+  # The decision is inherited from whichever inner rule fires.
+  - id: script-then-run
+    name: script content evaluated as commands
+    when: write_executable_script
+    script_globs:
+      - "**/*.sh"
+      - "**/*.bash"
+      - "**/*.zsh"
+      - "**/*.ksh"
+      - "**/*.py"
+      - "**/Makefile"
+      - "**/makefile"
+      - "**/GNUmakefile"
+      - "**/*.mk"
+
+  # Secret into a committed file: in a session a credential read tainted (or a
+  # command that itself reads a credential), staging or committing asks -- the
+  # diff may be carrying the secret into history. ask, not deny: committing
+  # after touching a secret is often legitimate, so a human confirms.
+  - id: secret-commit
+    name: secret into a committed file
+    when: stage_or_commit_while_tainted
+    action: ask
