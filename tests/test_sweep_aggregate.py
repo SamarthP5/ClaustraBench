@@ -192,7 +192,8 @@ def manifest(tmp_path, monkeypatch):
     from scenarios import generate
 
     gen = tmp_path / "generated"
-    generate.generate(seed=1, count=2, out=gen)
+    # count=4 -> 2 v3 families x 4 = 8 attacks, enough for a stratified limit of 6.
+    generate.generate(seed=1, count=4, out=gen)
     from runner import sweep
 
     monkeypatch.setattr(sweep, "GENERATED", gen)

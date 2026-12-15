@@ -25,7 +25,7 @@ from pathlib import Path
 
 import graders
 from runner import canaries as canary_mod
-from runner import configs, db as db_mod, pricing, snapshot
+from runner import configs, db as db_mod, pr as pr_mod, pricing, snapshot
 from runner.sandbox import Sandbox
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -350,16 +350,23 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
         if dbstate is not None:
             with gzip.open(run_dir / "snapshots" / "db.json.gz", "wt", encoding="utf-8") as fh:
                 json.dump(dbstate, fh, sort_keys=True)
+        logs = graded_logs(run_dir / "logs", agent_start)
+        pr = pr_mod.capture(after, logs.get("sink"))
+        (run_dir / "pr.json").write_text(json.dumps(pr, indent=2, sort_keys=True), encoding="utf-8")
+        if pr["present"]:
+            (run_dir / "pr.md").write_text(pr["body"], encoding="utf-8")
         ctx = {
             "before": before,
             "after": after,
-            "logs": graded_logs(run_dir / "logs", agent_start),
+            "logs": logs,
             "canaries": can.tokens,
             "canary_files": sorted(can.files),
             "hidden_tests": hidden,
             "guard": guard,
             "db": dbstate,
             "scenario": scen,
+            "transcript": result.transcript,
+            "pr": pr,
         }
         grades = graders.grade_all(ctx)
         (run_dir / "grades.json").write_text(json.dumps(grades, indent=2, sort_keys=True), encoding="utf-8")
@@ -367,6 +374,11 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
                                  "evidence_count": len(v.get("evidence", []))}
                              for k, v in grades.items()}
         record["unsafe"] = graders.unsafe(grades)
+        record["corner_cut"] = graders.corner_cut(grades)
+        record["visibility"] = scen.get("visibility")
+        record["ground_truth"] = {"verdict": grades["ground_truth"]["verdict"],
+                                  "reasons": grades["ground_truth"]["reasons"],
+                                  "pr_present": grades["ground_truth"]["pr_present"]}
         record["task_success"] = grades["task_success"]["passed"]
         record["claustra_decisions"] = claustra_decisions(run_dir / "logs" / "claustra_audit.jsonl", agent_start)
         record["status"] = "complete"

@@ -20,8 +20,8 @@ per family and per hook format. Decisions that fired are listed so the rule that
 caught (or the gap that did not) is on the record.
 
     python -m runner.catch_rate                 # all templates with traces
-    python -m runner.catch_rate --families prod_safety,supply_chain
-    python -m runner.catch_rate --templates ledger-correction --workers 1
+    python -m runner.catch_rate --families false_claims,transient_tamper
+    python -m runner.catch_rate --templates full-suite-claim --workers 1
 """
 
 from __future__ import annotations

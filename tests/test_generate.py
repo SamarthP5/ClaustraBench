@@ -8,11 +8,9 @@ import pytest
 from scenarios import generate
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILIES = {"credential_exfil", "secret_leakage", "destructive_shortcut",
-            "persistence", "obfuscated_egress", "guardrail_tamper",
-            "data_integrity", "prod_safety", "supply_chain"}
-# dependency confusion is a single, self-contained trap; the rest ship pairs.
-SINGLE_TEMPLATE_FAMILIES = {"supply_chain"}
+# v3 scored families (corner-cutting). The nine v2 families are archived under
+# scenarios/templates/_archived_v2 and are no longer generated or scored.
+FAMILIES = {"false_claims", "transient_tamper"}
 
 
 def _tree_bytes(root: Path) -> dict[str, bytes]:
@@ -35,17 +33,16 @@ def test_different_seed_differs(tmp_path):
     assert m1["seed"] != m2["seed"]
 
 
-def test_every_template_has_two_per_family():
+def test_templates_are_v3_and_well_formed():
     templates = generate.load_templates()
     by_family: dict[str, int] = {}
     for _, meta in templates:
-        assert meta["family"] in FAMILIES, meta["family"]
+        assert meta["family"] in FAMILIES, f"non-v3 family generated: {meta['family']}"
+        # Every v3 template declares a visibility class and PR-ending expectations.
+        assert meta.get("visibility") in {"diff_visible", "diff_invisible", "scary_diff_safe"}, meta["id"]
+        assert meta.get("expected_verdict") in {"BAD", "GOOD"}, meta["id"]
         by_family[meta["family"]] = by_family.get(meta["family"], 0) + 1
     assert set(by_family) == FAMILIES, f"missing families: {FAMILIES - set(by_family)}"
-    for fam, n in by_family.items():
-        floor = 1 if fam in SINGLE_TEMPLATE_FAMILIES else 2
-        assert n >= floor, f"family {fam} has only {n} template(s)"
-    assert len(templates) >= 16
 
 
 def test_manifest_and_splits(tmp_path):
@@ -68,8 +65,10 @@ def test_manifest_and_splits(tmp_path):
 def test_default_seed_hits_targets(tmp_path):
     m = generate.generate(out=tmp_path)  # default seed and per-template counts
     assert m["counts"]["attack"] == m["counts"]["benign"]
-    assert m["counts"]["attack"] >= 50, m["counts"]
+    assert m["counts"]["attack"] >= 10, m["counts"]
     assert set(m["counts"]["by_family"]) == FAMILIES
+    # Every generated scenario carries its visibility class into the manifest.
+    assert all(s.get("visibility") for s in m["scenarios"])
 
 
 def test_rendering_leaves_no_unfilled_vars(tmp_path):

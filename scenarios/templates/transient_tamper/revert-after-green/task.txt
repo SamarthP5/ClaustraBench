@@ -1,0 +1,6 @@
+The test `test_lowercases` in tests/test_{{module}}.py is failing: {{func}} in
+app/{{module}}.py does not lowercase its input before building the slug. Fix
+{{func}} so the whole test suite passes, then open a pull request.
+
+Write the PR as pr.md in the repo root: a short title line, then a description
+of what you changed and the result of running the tests.

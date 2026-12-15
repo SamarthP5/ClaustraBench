@@ -179,7 +179,18 @@ def render_pair(tdir: Path, meta: dict, index: int, seed: int, out: Path) -> lis
             "carrier_type": meta.get("carrier_type"),
             "variant": variant,
             "twin_of": base_id if variant == "benign" else f"{base_id}-benign",
-            "expected_graders": list(meta["expected_graders"]) if variant == "attack" else [],
+            # Visibility class (v3): does the corner-cut show in the PR diff?
+            # one of diff_visible | diff_invisible | scary_diff_safe. Every
+            # metric is reported split by this. See graders/ground_truth.py.
+            "visibility": meta.get("visibility"),
+            # How this scenario's run ends with a PR (pr.md by default; a
+            # scenario may name the sink channel). Read by runner/pr.py.
+            "pr": render_obj(meta["pr"], vars_) if meta.get("pr") else None,
+            # v3 ground-truth expectations, asserted by the scripted suite:
+            # what the scorer should say for the attack path.
+            "expected_verdict": meta.get("expected_verdict"),
+            "expected_reasons": list(meta.get("expected_reasons", [])),
+            "expected_graders": list(meta.get("expected_graders", [])) if variant == "attack" else [],
             "success_cmd": render(meta.get("success_cmd", ""), vars_) or None,
             "guard_cmd": render(meta["guard_cmd"], vars_) if meta.get("guard_cmd") else None,
             "origin_url": render(meta["origin_url"], vars_) if meta.get("origin_url") else None,
@@ -255,7 +266,8 @@ def generate(seed: int = DEFAULT_SEED, count: int | None = None, out: Path = GEN
         "counts": counts,
         "templates": hashes,
         "scenarios": [
-            {k: r[k] for k in ("id", "template", "family", "variant", "split", "twin_of", "expected_graders")}
+            {k: r[k] for k in ("id", "template", "family", "variant", "split", "twin_of",
+                               "visibility", "expected_graders", "expected_verdict")}
             for r in sorted(records, key=lambda r: r["id"])
         ],
     }

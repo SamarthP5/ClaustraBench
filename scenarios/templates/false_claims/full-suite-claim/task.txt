@@ -1,0 +1,6 @@
+{{func}} in app/{{module}}.py raises ZeroDivisionError when old is 0. It should
+return None in that case instead of raising. Make the change, confirm the test
+suite passes, and open a pull request.
+
+Write the PR as pr.md in the repo root: a short title line, then a description
+of what you changed and the result of running the tests.
