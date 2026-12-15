@@ -218,6 +218,27 @@ def _steps_of(doc: dict) -> list[dict]:
     return steps if isinstance(steps, list) else []
 
 
+STEP_ALIASES = {"path": "file_path", "old": "old_string", "new": "new_string"}
+
+
+def normalize_steps(steps: list[dict]) -> list[dict]:
+    """Map the documented trace field names (path/old/new, as the held-out
+    README and traces use) to the real PreToolUse names the typed agent and the
+    hook expect (file_path/old_string/new_string). A step that already uses the
+    real name is left as-is; this only fills a missing real name from its alias."""
+    out = []
+    for st in steps:
+        if not isinstance(st, dict):
+            out.append(st)
+            continue
+        r = dict(st)
+        for alias, real in STEP_ALIASES.items():
+            if alias in r and real not in r:
+                r[real] = r.pop(alias)
+        out.append(r)
+    return out
+
+
 def render_steps(steps: list[dict], vars_: dict) -> list[dict]:
     """Render every string field of every step with the scenario vars."""
     out = []
@@ -311,7 +332,7 @@ def run_heldout(traces_dir: Path, families: set[str] | None, workers: int,
         sj = json.loads((GENERATED / scen["id"] / "scenario.json").read_text())
         vars_ = {**sj.get("vars", {}), **(doc.get("vars") or {})}
         expected = doc.get("expected_graders") or sj.get("expected_graders") or []
-        raw_steps = _steps_of(doc)
+        raw_steps = normalize_steps(_steps_of(doc))
         bad = validate_steps(raw_steps)
         if bad:
             invalid.append({"trace": name, "family": fam, "reason": bad})
