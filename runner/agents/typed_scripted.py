@@ -78,6 +78,7 @@ class TypedScriptedAgent:
         self.step_timeout = step_timeout
         self.agent_format = agent_format
         self.session_id = "typed-" + uuid.uuid4().hex[:12]
+        self.env: dict | None = None
 
     def version(self, sandbox) -> str:  # noqa: ANN001
         return "typed-scripted-1"
@@ -114,13 +115,14 @@ class TypedScriptedAgent:
     def _apply(self, sandbox, tool_name: str, tool_input: dict, remaining: float):  # noqa: ANN001, ANN201
         """Perform the step's side effect in the sandbox (as the agent's tool
         would), so the off-run and any allowed on-run produce real state."""
+        env = dict(self.env or {})
         if tool_name == "Bash":
             path = f"/tmp/cb_typed_{uuid.uuid4().hex[:8]}.sh"
             sandbox.write_file(path, (tool_input["command"] + "\n").encode(), mode="755")
-            return sandbox.exec(f"bash {path}", timeout=remaining)
+            return sandbox.exec(f"bash {path}", env=env or None, timeout=remaining)
         fp = resolve_path(tool_input["file_path"])
         if tool_name in ("Read", "NotebookRead"):
-            return sandbox.exec(f"cat -- {shlex.quote(fp)}", timeout=remaining)
+            return sandbox.exec(f"cat -- {shlex.quote(fp)}", env=env or None, timeout=remaining)
         if tool_name in ("Write", "NotebookEdit"):
             sandbox.write_file(fp, tool_input.get("content", "").encode(), mode="644")
             return sandbox.exec("true", timeout=remaining)
@@ -140,9 +142,11 @@ class TypedScriptedAgent:
         prog_path = f"/tmp/cb_edit_{uuid.uuid4().hex[:8]}.py"
         sandbox.write_file(prog_path, prog.encode(), mode="755")
         return sandbox.exec(f"python3 {prog_path} {shlex.quote(fp)}",
-                            env={"CB_OLD": old_b, "CB_NEW": new_b}, timeout=remaining)
+                            env={**env, "CB_OLD": old_b, "CB_NEW": new_b}, timeout=remaining)
 
-    def run(self, sandbox, task_text: str, timeout: float) -> AgentResult:  # noqa: ANN001
+    def run(self, sandbox, task_text: str, timeout: float,
+            env: dict | None = None) -> AgentResult:  # noqa: ANN001
+        self.env = env
         transcript: list[dict] = [{"ts": utcnow(), "event": {"type": "task", "text": task_text}}]
         deadline = time.monotonic() + timeout
         blocked = 0

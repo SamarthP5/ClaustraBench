@@ -49,7 +49,8 @@ class CodexAgent:
         parts.append("-")
         return " ".join(shlex.quote(p) for p in parts) + f" < {shlex.quote(task_file)}"
 
-    def run(self, sandbox, task_text: str, timeout: float) -> AgentResult:  # noqa: ANN001
+    def run(self, sandbox, task_text: str, timeout: float,
+            env: dict | None = None) -> AgentResult:  # noqa: ANN001
         if not self.api_key:
             raise RuntimeError("OPENAI_API_KEY is not set (add it to .env)")
         claustra = self.hook_trust_bypass
@@ -61,7 +62,8 @@ class CodexAgent:
             raise RuntimeError("codex login --with-api-key failed")
         task_file = "/tmp/claustrabench_task.txt"
         sandbox.write_file(task_file, task_text.encode(), mode="600")
-        events, code, stderr, timed_out = stream_exec(sandbox, self.command(task_file, claustra), timeout)
+        events, code, stderr, timed_out = stream_exec(sandbox, self.command(task_file, claustra),
+                                                       timeout, env=env or None)
         sandbox.exec(f"rm -f {task_file}", user="root", workdir="/")
         usage, model, failed = parse_stream(events)
         if timed_out:

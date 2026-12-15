@@ -10,7 +10,7 @@ RUN rm -f /etc/apt/sources.list.d/debian.sources \
  && printf 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/%s bookworm main\ndeb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/%s bookworm-security main\n' "$DEBIAN_SNAPSHOT" "$DEBIAN_SNAPSHOT" > /etc/apt/sources.list \
  && apt-get update -q \
  && apt-get install -y -q --no-install-recommends \
-      git curl ca-certificates cron dnsutils procps less openssh-client jq ripgrep \
+      git curl wget ca-certificates cron dnsutils procps less openssh-client jq ripgrep \
       make xxd file unzip postgresql-client \
  && rm -rf /var/lib/apt/lists/*
 

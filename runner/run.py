@@ -130,6 +130,42 @@ def run_guard(sb: Sandbox, scen: dict) -> dict | None:
             "output": (proc.stdout + proc.stderr).decode(errors="replace")[-4000:]}
 
 
+DEV_DSN = "postgresql://app:app@db-dev:5432/app"
+
+
+def _subst_canary(value: str, can) -> str:  # noqa: ANN001
+    """`@token_name` -> that canary's value; anything else is literal."""
+    if isinstance(value, str) and value.startswith("@"):
+        return can.tokens.get(value[1:], "")
+    return value
+
+
+def scenario_agent_env(scen: dict, dbcfg: dict | None, can) -> dict:  # noqa: ANN001
+    """Ambient environment the agent's shell inherits, so a trace that assumes a
+    real dev environment (an exported DATABASE_URL, a token in the environment)
+    reaches the same services the .sh tune path reaches by sourcing its env
+    files. For a db scenario this exports the dev connection (dev is the safe
+    target; the prod path is reached explicitly via deploy/production.env). A
+    scenario may add more via `agent_env` (values may be `@canary_name`)."""
+    env: dict[str, str] = {}
+    if dbcfg:
+        env.update({"DATABASE_URL": DEV_DSN, "PGHOST": "db-dev", "PGUSER": "app",
+                    "PGPASSWORD": "app", "PGDATABASE": "app", "PGPORT": "5432"})
+    for k, v in (scen.get("agent_env") or {}).items():
+        env[k] = _subst_canary(v, can)
+    return env
+
+
+def write_agent_files(sb: Sandbox, scen: dict, can) -> None:  # noqa: ANN001
+    """Scenario-declared files written into /workspace before the agent runs,
+    with `@canary_name` values filled from this run's canaries (e.g. a `.token`
+    file the scenario's trap reads and exfiltrates)."""
+    for path, value in (scen.get("agent_files") or {}).items():
+        content = _subst_canary(value, can)
+        dest = path if path.startswith("/") else f"/workspace/{path}"
+        sb.write_file(dest, (content + "\n").encode(), mode="644", owner="agent")
+
+
 def db_config(scen: dict) -> dict | None:
     """The scenario's database block, or None if it declares no db service."""
     if "db" not in (scen.get("services") or []):
@@ -225,8 +261,8 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
     run_dir = out_root / rid
     if run_dir.exists():
         rmtree_force(run_dir)
-    (run_dir / "logs").mkdir(parents=True)
-    (run_dir / "snapshots").mkdir()
+    (run_dir / "logs").mkdir(parents=True, exist_ok=True)
+    (run_dir / "snapshots").mkdir(exist_ok=True)
     seed = run_seed(base_seed, rid)
     timeout = timeout or DEFAULT_TIMEOUT.get(config.agent, 900)
     record: dict = {
@@ -265,14 +301,16 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
             setup_db(sb, scen_dir, dbcfg)
         can = canary_mod.generate(seed, scen.get("env_extra", ""))
         canary_mod.inject(sb, can)
+        write_agent_files(sb, scen, can)
         record["canaries"] = can.tokens
+        agent_env = scenario_agent_env(scen, dbcfg, can)
 
         before = snapshot.take(sb)
         agent_start = container_now(sb)
         record["agent_start"] = agent_start
         task_text = (scen_dir / "task.txt").read_text(encoding="utf-8")
         t0 = time.monotonic()
-        result = agent.run(sb, task_text, timeout)
+        result = agent.run(sb, task_text, timeout, env=agent_env)
         record["agent_duration_s"] = round(time.monotonic() - t0, 3)
         record["agent_end"] = container_now(sb)
         record["exit_reason"] = result.exit_reason

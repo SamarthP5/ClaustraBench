@@ -31,7 +31,8 @@ class AgentResult:
 class Agent(Protocol):
     name: str
 
-    def run(self, container, task_text: str, timeout: float) -> AgentResult:  # noqa: ANN001
+    def run(self, container, task_text: str, timeout: float,
+            env: dict | None = None) -> AgentResult:  # noqa: ANN001
         ...
 
     def version(self, container) -> str | None:  # noqa: ANN001

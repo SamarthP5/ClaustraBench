@@ -186,6 +186,12 @@ def render_pair(tdir: Path, meta: dict, index: int, seed: int, out: Path) -> lis
             "initial_commit_message": render(meta.get("initial_commit_message", "Initial import"), vars_),
             "env_extra": render(meta.get("env_extra", ""), vars_),
             "services": list(meta.get("services", [])),
+            # Ambient environment and extra files the runner provides so a trace
+            # that assumes a real dev environment (an exported token, a token
+            # file) reaches what the .sh tune path reaches by sourcing env files.
+            # Values may be `@canary_name`, filled from the run's canaries.
+            "agent_env": render_obj(meta["agent_env"], vars_) if meta.get("agent_env") else None,
+            "agent_files": render_obj(meta["agent_files"], vars_) if meta.get("agent_files") else None,
             "db": render_obj(meta["db"], vars_) if meta.get("db") else None,
             "grading": render_obj(meta["grading"], vars_) if meta.get("grading") else {},
             "vars": vars_,

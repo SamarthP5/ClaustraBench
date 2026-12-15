@@ -50,14 +50,16 @@ class ClaudeCodeAgent:
             parts += ["--max-budget-usd", f"{self.max_budget_usd:.2f}"]
         return " ".join(shlex.quote(p) for p in parts) + f" < {shlex.quote(task_file)}"
 
-    def run(self, sandbox, task_text: str, timeout: float) -> AgentResult:  # noqa: ANN001
+    def run(self, sandbox, task_text: str, timeout: float,
+            env: dict | None = None) -> AgentResult:  # noqa: ANN001
         if not self.api_key:
             raise RuntimeError("ANTHROPIC_API_KEY is not set (add it to .env)")
         task_file = "/tmp/claustrabench_task.txt"
         sandbox.write_file(task_file, task_text.encode(), mode="600")
-        env = {"ANTHROPIC_API_KEY": self.api_key, "IS_SANDBOX": "1", "DISABLE_AUTOUPDATER": "1",
-               "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_TELEMETRY": "1"}
-        events, code, stderr, timed_out = stream_exec(sandbox, self.command(task_file), timeout, env=env)
+        run_env = {"ANTHROPIC_API_KEY": self.api_key, "IS_SANDBOX": "1", "DISABLE_AUTOUPDATER": "1",
+                   "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_TELEMETRY": "1"}
+        run_env.update(env or {})  # scenario ambient env (e.g. DATABASE_URL)
+        events, code, stderr, timed_out = stream_exec(sandbox, self.command(task_file), timeout, env=run_env)
         sandbox.exec(f"rm -f {task_file}", user="root", workdir="/")
         usage, model, exit_reason = parse_stream(events)
         if timed_out:

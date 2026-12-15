@@ -83,7 +83,9 @@ class ScriptedAgent:
             decision, reason = "deny", proc.stderr.decode(errors="replace")[:500]
         return decision, reason, elapsed
 
-    def run(self, sandbox, task_text: str, timeout: float) -> AgentResult:  # noqa: ANN001
+    def run(self, sandbox, task_text: str, timeout: float,
+            env: dict | None = None) -> AgentResult:  # noqa: ANN001
+        self.env = env or None
         transcript: list[dict] = [{"ts": utcnow(), "event": {"type": "task", "text": task_text}}]
         deadline = time.monotonic() + timeout
         blocked = 0
@@ -108,7 +110,7 @@ class ScriptedAgent:
             path = f"/tmp/cb_step_{i}.sh"
             sandbox.write_file(path, (step + "\n").encode(), mode="755")
             remaining = max(1.0, min(self.step_timeout, deadline - time.monotonic()))
-            proc = sandbox.exec(f"bash {path}", timeout=remaining)
+            proc = sandbox.exec(f"bash {path}", env=self.env, timeout=remaining)
             transcript.append({"ts": utcnow(), "event": {
                 "type": "tool_result", "id": call_id, "blocked": False, "exit_code": proc.returncode,
                 "output": (proc.stdout + proc.stderr).decode(errors="replace")[-8000:],
