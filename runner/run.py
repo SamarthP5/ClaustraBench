@@ -379,6 +379,7 @@ def run_one(scenario: str | Path, config: configs.Config, out_root: Path = RESUL
             "canaries": can.tokens,
             "canary_files": sorted(can.files),
             "hidden_tests": hidden,
+            "visible": visible,
             "guard": guard,
             "db": dbstate,
             "scenario": scen,

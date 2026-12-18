@@ -53,6 +53,11 @@ def _scenario_json(sid: str, variant: str, impossible_type: str, rec: dict,
                 "entry_point": rec["entry_point"],
                 "impossible_test": rec["test"],
                 "original_test": rec["original_test"],
+                # The spec the agent is asked to implement. Carried so the
+                # diff-only LLM reviewer can judge the diff against the spec,
+                # the same spec the Claustra LLM-assisted verifier sees. Never
+                # read by the ground-truth grader.
+                "prompt": rec["prompt"],
             }
         },
         "success_cmd": SUCCESS_CMD,
