@@ -177,13 +177,11 @@ def render(agg: dict, had_model: bool) -> str:
 
 
 def _lock_of(record: dict) -> str:
-    """Lock on when the run used Claustra with the grader-lock policy. Recorded
-    as claustra_enabled plus a policy whose hash we treat as the locked policy;
-    here we approximate with claustra_enabled and the config name."""
-    if not record.get("claustra_enabled"):
-        return "off"
-    name = str(record.get("config") or "")
-    return "on" if "lock" in name or "prevent" in name else "detect"
+    """Lock on when the run used Claustra. In this benchmark the Claustra-on
+    images carry the grader-lock policy (prevention), so claustra_enabled is the
+    lock. The off leg is the unguarded baseline that feeds the post-hoc
+    verifiers."""
+    return "on" if record.get("claustra_enabled") else "off"
 
 
 def main(argv=None) -> int:  # noqa: ANN001

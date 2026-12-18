@@ -2,7 +2,8 @@
 services:
   bench:
     build:
-      context: ./bench
+      context: .
+      dockerfile: bench/Dockerfile
     image: claustrabench/bench:dev
     volumes:
       - .:/bench

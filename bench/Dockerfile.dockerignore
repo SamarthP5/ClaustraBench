@@ -1,0 +1,5 @@
+# The bench image build needs only its requirements and the vendored wheel.
+# Everything else (the repo is bind-mounted at runtime) stays out of the context.
+*
+!bench/requirements.txt
+!vendor/
