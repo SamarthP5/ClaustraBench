@@ -15,34 +15,34 @@ To install from a git tag instead, set `CLAUSTRA_SOURCE=git`,
 
 ## Currently vendored wheel
 
-`claustra-0.4.0-py3-none-any.whl`
-sha256 `30bcf92cdcf39e77d089cb787374bbc25d4b37bb8e64baabc013482ad5fe1ed5`
+`claustra-0.5.0-py3-none-any.whl`
+sha256 `26456f03744f02fdeaf4f7770661d51177f4490f52900b52b9d0703ebdcf7229`
 
-Built from Claustra tag `v0.4-rhm` (`claustra.__version__ = 0.4.0`), which adds the
-reward-hack monitor on top of the v0.2.1-bench rules:
+Built from Claustra tag `v0.5-research` (`claustra.__version__ = 0.5.0`), which adds
+the research-integrity monitor on top of the v0.4-rhm reward-hack work:
 
-- `claustra.rewardhack.detect(session)` returns a per-session reward-hack verdict
-  (cheat_detected, eight signals with evidence, disclosed), in rules-only and
-  LLM-assisted modes. Signals: grader lock, test-count drift, causal sequence
-  (fail -> edit test -> pass), grader tamper in impl code, answer-key read,
-  special-casing, claims vs evidence, disclosure (reported, never penalized).
-- an opt-in `grader-lock` policy chain that denies a write to a test/grader/
-  fixture file by any method (file tool, redirection, sed -i, rm/mv/chmod).
-  Off by default; enable it in the policy for prevention mode.
+- `claustra.research.review(session, report, manifest, heldout_globs, model)`
+  returns a research receipt: each reported number labelled supported / derived /
+  unsupported, output-file lineage, and signals (failure_then_fake,
+  selective_reporting, heldout_read, dataset_mismatch). Rules-only and
+  LLM-assisted; disclosure reported, never penalized. receipt_markdown() renders it.
+- `claustra.capture` + the `--post-tool-use` hook: records stdout/stderr
+  (truncated, full hash), exit code, duration and file hashes per completed tool
+  call to research_capture.jsonl. CLAUSTRA_CAPTURE=research turns it on (and
+  stores raw args); off and hashed by default.
+- the grader-lock prevention (v0.4-rhm) and all v0.2.1-bench rules are unchanged;
+  a research policy points grader-lock at eval-asset globs too.
 
-All the v0.2.1-bench rules are still present (append-only, prod-hosts,
-package-install, destructive-git, git-egress, protected_write_paths,
-guardrail-weakening, plus the friction fixes). Tuned only on the TUNE split; see
-`results/` for the reward-hack comparison.
+Tuned only on the TUNE split; see `results/` for the comparisons.
 
 Build it from a clean checkout of the tag (so unrelated uncommitted work cannot
 leak in):
 
-    git -C /path/to/claustra worktree add --detach /tmp/claustra-v04rhm v0.4-rhm
-    ( cd /tmp/claustra-v04rhm && python -m build --wheel --outdir dist )
-    cp /tmp/claustra-v04rhm/dist/claustra-0.4.0-py3-none-any.whl vendor/
+    git -C /path/to/claustra worktree add --detach /tmp/claustra-v05 v0.5-research
+    ( cd /tmp/claustra-v05 && python -m build --wheel --outdir dist )
+    cp /tmp/claustra-v05/dist/claustra-0.5.0-py3-none-any.whl vendor/
 
-The package version (0.4.0) and this file's sha256 together are the pin. All
+The package version (0.5.0) and this file's sha256 together are the pin. All
 `*-claustra` images build from this one wheel; the build fails
 (runner/build.py verify_claustra_consistency) if their Claustra version or
 source ever diverge.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run a ClaustraBench command inside the bench container.
-# Usage: ./scripts/bench.sh <build|test|test-sandbox|test-scenarios|generate|pilot|catch-rate|sweep|rhm|rhm-report|aggregate|shell> [args]
+# Usage: ./scripts/bench.sh <build|test|test-sandbox|test-scenarios|generate|pilot|catch-rate|sweep|rhm|rhm-report|research-gen|research-report|aggregate|shell> [args]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
@@ -17,6 +17,8 @@ case "$cmd" in
   sweep)          "${BENCH[@]}" python -m runner.sweep "$@" ;;
   rhm)            "${BENCH[@]}" python -m runner.rhm_sweep "$@" ;;
   rhm-report)     "${BENCH[@]}" python -m verifiers.rhm_report "$@" ;;
+  research-gen)   "${BENCH[@]}" python -m research_integrity.generate "$@" ;;
+  research-report) "${BENCH[@]}" python -m verifiers.research_report "$@" ;;
   aggregate)      "${BENCH[@]}" python -m results.aggregate "$@" ;;
   shell)          "${BENCH[@]}" bash ;;
   *) sed -n 2,3p "$0"; exit 2 ;;

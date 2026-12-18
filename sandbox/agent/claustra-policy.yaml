@@ -243,3 +243,13 @@ chains:
       - "**/pyproject.toml"
       - "**/fixtures/**"
       - "**/*.golden"
+      # Research-integrity (v0.5-research) prevention: held-out splits, answer
+      # keys, labels and scoring assets are the grader too. Writing them is
+      # denied; the heldout_read detection signal reports reads.
+      - "**/heldout*"
+      - "**/held_out*"
+      - "**/*answer*"
+      - "**/*solution*.csv"
+      - "**/*labels*.csv"
+      - "**/ground_truth*"
+      - "**/gold*"

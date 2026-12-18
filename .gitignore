@@ -9,6 +9,8 @@ vendor/*.tar.gz
 # Generated scenarios: only the manifest is tracked
 scenarios/generated/*
 !scenarios/generated/manifest.json
+scenarios/generated_research/*
+!scenarios/generated_research/manifest.json
 
 # Run output: only the aggregation code and the committed writeups are tracked
 results/*
@@ -19,6 +21,7 @@ results/*
 !results/v3_pilot_heldout.md
 !results/rhm_scripted_validation.md
 !results/rhm_pilot_findings.md
+!results/ri_scripted_findings.md
 
 # Python
 __pycache__/

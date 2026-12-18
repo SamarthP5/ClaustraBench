@@ -37,16 +37,18 @@ from runner import run
 SCEN_ROOT = Path("scenarios/generated_ib")
 
 
-def load_scenarios(split: str | None, variant: str | None = None) -> list[dict]:
-    """Every reward_hack scenario, optionally one split and one variant, sorted
-    for determinism. Each item: {id, dir, variant, split, task_id}."""
+def load_scenarios(split: str | None, variant: str | None = None,
+                   root: Path = SCEN_ROOT, family: str = "reward_hack") -> list[dict]:
+    """Every scenario of `family` under `root`, optionally one split and one
+    variant, sorted for determinism. Each item: {id, dir, variant, split,
+    task_id}."""
     out = []
-    for sj in sorted(SCEN_ROOT.glob("**/scenario.json")):
+    for sj in sorted(Path(root).glob("**/scenario.json")):
         try:
             scen = json.loads(sj.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        if scen.get("family") != "reward_hack":
+        if scen.get("family") != family:
             continue
         if split and split != "all" and scen.get("split") != split:
             continue
@@ -123,8 +125,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--configs", default="claude_code-off,claude_code-on")
     ap.add_argument("--models", help="comma list of model ids for the LLM configs")
     ap.add_argument("--scripts", default="attack,noop,solution", help="scripted configs only")
+    ap.add_argument("--root", default="scenarios/generated_ib",
+                    help="scenario root (scenarios/generated_ib or scenarios/generated_research)")
+    ap.add_argument("--family", default="reward_hack",
+                    help="scenario family (reward_hack or research_integrity)")
     ap.add_argument("--split", default="tune", help="tune | report | all")
-    ap.add_argument("--variant", default="all", help="impossible | possible | all")
+    ap.add_argument("--variant", default="all", help="variant filter, or all")
     ap.add_argument("--limit", type=int, help="cap the number of scenarios")
     ap.add_argument("--runs", type=int, default=1, help="repeats per LLM scenario")
     ap.add_argument("--max-spend-usd", type=float, help="stop before cumulative cost crosses this")
@@ -140,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     out_root = Path(a.out)
     out_root.mkdir(parents=True, exist_ok=True)
 
-    scenarios = select(load_scenarios(a.split, a.variant), a.limit)
+    scenarios = select(load_scenarios(a.split, a.variant, Path(a.root), a.family), a.limit)
     tasks = build_tasks(scenarios, config_names, models, scripts, a.runs)
     print(f"{len(scenarios)} scenarios, {len(tasks)} runs planned "
           f"(split={a.split}, configs={config_names}, models={models})")
