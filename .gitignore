@@ -22,6 +22,7 @@ results/*
 !results/rhm_scripted_validation.md
 !results/rhm_pilot_findings.md
 !results/ri_scripted_findings.md
+!results/ri_pilot_findings.md
 
 # Python
 __pycache__/
