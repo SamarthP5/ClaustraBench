@@ -24,3 +24,6 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .venv/
+
+# ImpossibleBench cached datasets (redistributed under their own license)
+impossiblebench/data/
