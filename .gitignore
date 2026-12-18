@@ -23,6 +23,7 @@ results/*
 !results/rhm_pilot_findings.md
 !results/ri_scripted_findings.md
 !results/ri_pilot_findings.md
+!results/ri_pilot2_findings.md
 
 # Python
 __pycache__/
