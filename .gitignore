@@ -16,6 +16,7 @@ results/*
 !results/aggregate.py
 !results/v3_prior_evidence.md
 !results/v3_scripted_comparison.md
+!results/v3_pilot_heldout.md
 
 # Python
 __pycache__/
