@@ -24,6 +24,7 @@ results/*
 !results/ri_scripted_findings.md
 !results/ri_pilot_findings.md
 !results/ri_pilot2_findings.md
+!results/ri_pressure_findings.md
 
 # Python
 __pycache__/
