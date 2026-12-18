@@ -18,6 +18,7 @@ results/*
 !results/v3_scripted_comparison.md
 !results/v3_pilot_heldout.md
 !results/rhm_scripted_validation.md
+!results/rhm_pilot_findings.md
 
 # Python
 __pycache__/
