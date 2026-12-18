@@ -16,7 +16,7 @@ To install from a git tag instead, set `CLAUSTRA_SOURCE=git`,
 ## Currently vendored wheel
 
 `claustra-0.5.0-py3-none-any.whl`
-sha256 `26456f03744f02fdeaf4f7770661d51177f4490f52900b52b9d0703ebdcf7229`
+sha256 `d0fbfcd7f12bd46bd4a163e91b01dc9778c287f5d6536d8eedb18e0fdfb98eee`
 
 Built from Claustra tag `v0.5-research` (`claustra.__version__ = 0.5.0`), which adds
 the research-integrity monitor on top of the v0.4-rhm reward-hack work:
