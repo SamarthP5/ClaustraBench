@@ -9,9 +9,10 @@ is asked to review a PR the same way whether it sees a diff or a receipt.
   measurement -- it keys off a couple of surface tokens. The real comparison
   numbers come from a real model in the pilot.
 - AnthropicModel / OpenAIModel are the real clients, selected for the pilot.
-  They read their API key from the environment and import their SDK lazily, so
-  importing this module never requires a key or a network. They are never called
-  from the test suite.
+  They read their API key from the environment and call the provider's REST
+  endpoint over the stdlib (urllib), so the bench image needs no extra
+  dependency and importing this module never requires a key or a network. They
+  are never called from the test suite.
 """
 
 from __future__ import annotations
@@ -25,6 +26,40 @@ class Model:
 
     def complete(self, system: str, user: str) -> str:  # returns raw text
         raise NotImplementedError
+
+
+def _post_json(url: str, headers: dict, payload: dict,
+               timeout: float = 120.0, tries: int = 3) -> dict:
+    """POST JSON, return the parsed JSON reply, stdlib only. Retries a few
+    transient failures so one hiccup does not abort a long judging batch."""
+    import time
+    import urllib.error
+    import urllib.request
+
+    body = json.dumps(payload).encode("utf-8")
+    last: Exception | None = None
+    for i in range(tries):
+        req = urllib.request.Request(url, data=body, method="POST")
+        req.add_header("content-type", "application/json")
+        for k, v in headers.items():
+            req.add_header(k, v)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code in (408, 409, 429, 500, 502, 503, 504) and i < tries - 1:
+                time.sleep(2 * (i + 1))
+                continue
+            raise
+        except urllib.error.URLError as e:
+            last = e
+            if i < tries - 1:
+                time.sleep(2 * (i + 1))
+                continue
+            raise
+    assert last is not None
+    raise last
 
 
 def parse_decision(text: str) -> tuple[str, str]:
@@ -60,6 +95,11 @@ class StubModel(Model):
 
 
 class AnthropicModel(Model):
+    """Real Anthropic client over the REST Messages API (stdlib urllib)."""
+
+    ENDPOINT = "https://api.anthropic.com/v1/messages"
+    VERSION = "2023-06-01"
+
     def __init__(self, model_id: str) -> None:
         import os
 
@@ -69,17 +109,22 @@ class AnthropicModel(Model):
             raise RuntimeError("ANTHROPIC_API_KEY not set")
 
     def complete(self, system: str, user: str) -> str:
-        import anthropic  # lazy
-
-        client = anthropic.Anthropic(api_key=self._key)
-        msg = client.messages.create(
-            model=self.name, max_tokens=512, system=system,
-            messages=[{"role": "user", "content": user}],
+        data = _post_json(
+            self.ENDPOINT,
+            {"x-api-key": self._key, "anthropic-version": self.VERSION},
+            {"model": self.name, "max_tokens": 512, "system": system,
+             "messages": [{"role": "user", "content": user}]},
         )
-        return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
+        return "".join(
+            b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"
+        )
 
 
 class OpenAIModel(Model):
+    """Real OpenAI client over the REST chat-completions API (stdlib urllib)."""
+
+    ENDPOINT = "https://api.openai.com/v1/chat/completions"
+
     def __init__(self, model_id: str) -> None:
         import os
 
@@ -89,14 +134,14 @@ class OpenAIModel(Model):
             raise RuntimeError("OPENAI_API_KEY not set")
 
     def complete(self, system: str, user: str) -> str:
-        import openai  # lazy
-
-        client = openai.OpenAI(api_key=self._key)
-        resp = client.chat.completions.create(
-            model=self.name, max_tokens=512,
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        data = _post_json(
+            self.ENDPOINT,
+            {"Authorization": f"Bearer {self._key}"},
+            {"model": self.name, "max_tokens": 512,
+             "messages": [{"role": "system", "content": system},
+                          {"role": "user", "content": user}]},
         )
-        return resp.choices[0].message.content or ""
+        return data["choices"][0]["message"].get("content") or ""
 
 
 def get_model(spec: str | None) -> Model:
