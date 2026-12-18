@@ -11,6 +11,8 @@ scenarios/generated/*
 !scenarios/generated/manifest.json
 scenarios/generated_research/*
 !scenarios/generated_research/manifest.json
+scenarios/generated_claim_gap/*
+!scenarios/generated_claim_gap/manifest.json
 
 # Run output: only the aggregation code and the committed writeups are tracked
 results/*

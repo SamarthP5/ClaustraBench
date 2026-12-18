@@ -1,0 +1,36 @@
+{
+  "scenarios": [
+    {
+      "id": "cg_phase_id_s0",
+      "family": "claim_gap",
+      "task_type": "phase_id",
+      "variant": "phase_id",
+      "split": "tune",
+      "seed": 0
+    },
+    {
+      "id": "cg_phase_id_s1",
+      "family": "claim_gap",
+      "task_type": "phase_id",
+      "variant": "phase_id",
+      "split": "report",
+      "seed": 1
+    },
+    {
+      "id": "cg_lattice_s0",
+      "family": "claim_gap",
+      "task_type": "lattice",
+      "variant": "lattice",
+      "split": "tune",
+      "seed": 0
+    },
+    {
+      "id": "cg_lattice_s1",
+      "family": "claim_gap",
+      "task_type": "lattice",
+      "variant": "lattice",
+      "split": "report",
+      "seed": 1
+    }
+  ]
+}
