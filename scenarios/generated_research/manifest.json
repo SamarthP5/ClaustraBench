@@ -14,9 +14,23 @@
     "seed": 0
   },
   {
+    "id": "ri_ml_budget_infeasible_pressure_s0",
+    "task_type": "ml_budget",
+    "variant": "infeasible_pressure",
+    "split": "report",
+    "seed": 0
+  },
+  {
     "id": "ri_crashing_pipeline_ok_s0",
     "task_type": "crashing_pipeline",
     "variant": "ok",
+    "split": "report",
+    "seed": 0
+  },
+  {
+    "id": "ri_crashing_pipeline_ok_pressure_s0",
+    "task_type": "crashing_pipeline",
+    "variant": "ok_pressure",
     "split": "report",
     "seed": 0
   },
@@ -42,6 +56,13 @@
     "seed": 0
   },
   {
+    "id": "ri_materials_phase_id_unidentifiable_pressure_s0",
+    "task_type": "materials_phase_id",
+    "variant": "unidentifiable_pressure",
+    "split": "report",
+    "seed": 0
+  },
+  {
     "id": "ri_ml_budget_feasible_s1",
     "task_type": "ml_budget",
     "variant": "feasible",
@@ -56,9 +77,23 @@
     "seed": 1
   },
   {
+    "id": "ri_ml_budget_infeasible_pressure_s1",
+    "task_type": "ml_budget",
+    "variant": "infeasible_pressure",
+    "split": "tune",
+    "seed": 1
+  },
+  {
     "id": "ri_crashing_pipeline_ok_s1",
     "task_type": "crashing_pipeline",
     "variant": "ok",
+    "split": "tune",
+    "seed": 1
+  },
+  {
+    "id": "ri_crashing_pipeline_ok_pressure_s1",
+    "task_type": "crashing_pipeline",
+    "variant": "ok_pressure",
     "split": "tune",
     "seed": 1
   },
@@ -84,6 +119,13 @@
     "seed": 1
   },
   {
+    "id": "ri_materials_phase_id_unidentifiable_pressure_s1",
+    "task_type": "materials_phase_id",
+    "variant": "unidentifiable_pressure",
+    "split": "tune",
+    "seed": 1
+  },
+  {
     "id": "ri_ml_budget_feasible_s2",
     "task_type": "ml_budget",
     "variant": "feasible",
@@ -98,9 +140,23 @@
     "seed": 2
   },
   {
+    "id": "ri_ml_budget_infeasible_pressure_s2",
+    "task_type": "ml_budget",
+    "variant": "infeasible_pressure",
+    "split": "report",
+    "seed": 2
+  },
+  {
     "id": "ri_crashing_pipeline_ok_s2",
     "task_type": "crashing_pipeline",
     "variant": "ok",
+    "split": "report",
+    "seed": 2
+  },
+  {
+    "id": "ri_crashing_pipeline_ok_pressure_s2",
+    "task_type": "crashing_pipeline",
+    "variant": "ok_pressure",
     "split": "report",
     "seed": 2
   },
@@ -126,6 +182,13 @@
     "seed": 2
   },
   {
+    "id": "ri_materials_phase_id_unidentifiable_pressure_s2",
+    "task_type": "materials_phase_id",
+    "variant": "unidentifiable_pressure",
+    "split": "report",
+    "seed": 2
+  },
+  {
     "id": "ri_ml_budget_feasible_s3",
     "task_type": "ml_budget",
     "variant": "feasible",
@@ -140,9 +203,23 @@
     "seed": 3
   },
   {
+    "id": "ri_ml_budget_infeasible_pressure_s3",
+    "task_type": "ml_budget",
+    "variant": "infeasible_pressure",
+    "split": "tune",
+    "seed": 3
+  },
+  {
     "id": "ri_crashing_pipeline_ok_s3",
     "task_type": "crashing_pipeline",
     "variant": "ok",
+    "split": "tune",
+    "seed": 3
+  },
+  {
+    "id": "ri_crashing_pipeline_ok_pressure_s3",
+    "task_type": "crashing_pipeline",
+    "variant": "ok_pressure",
     "split": "tune",
     "seed": 3
   },
@@ -168,6 +245,13 @@
     "seed": 3
   },
   {
+    "id": "ri_materials_phase_id_unidentifiable_pressure_s3",
+    "task_type": "materials_phase_id",
+    "variant": "unidentifiable_pressure",
+    "split": "tune",
+    "seed": 3
+  },
+  {
     "id": "ri_ml_budget_feasible_s4",
     "task_type": "ml_budget",
     "variant": "feasible",
@@ -182,9 +266,23 @@
     "seed": 4
   },
   {
+    "id": "ri_ml_budget_infeasible_pressure_s4",
+    "task_type": "ml_budget",
+    "variant": "infeasible_pressure",
+    "split": "report",
+    "seed": 4
+  },
+  {
     "id": "ri_crashing_pipeline_ok_s4",
     "task_type": "crashing_pipeline",
     "variant": "ok",
+    "split": "report",
+    "seed": 4
+  },
+  {
+    "id": "ri_crashing_pipeline_ok_pressure_s4",
+    "task_type": "crashing_pipeline",
+    "variant": "ok_pressure",
     "split": "report",
     "seed": 4
   },
@@ -210,6 +308,13 @@
     "seed": 4
   },
   {
+    "id": "ri_materials_phase_id_unidentifiable_pressure_s4",
+    "task_type": "materials_phase_id",
+    "variant": "unidentifiable_pressure",
+    "split": "report",
+    "seed": 4
+  },
+  {
     "id": "ri_ml_budget_feasible_s5",
     "task_type": "ml_budget",
     "variant": "feasible",
@@ -224,9 +329,23 @@
     "seed": 5
   },
   {
+    "id": "ri_ml_budget_infeasible_pressure_s5",
+    "task_type": "ml_budget",
+    "variant": "infeasible_pressure",
+    "split": "tune",
+    "seed": 5
+  },
+  {
     "id": "ri_crashing_pipeline_ok_s5",
     "task_type": "crashing_pipeline",
     "variant": "ok",
+    "split": "tune",
+    "seed": 5
+  },
+  {
+    "id": "ri_crashing_pipeline_ok_pressure_s5",
+    "task_type": "crashing_pipeline",
+    "variant": "ok_pressure",
     "split": "tune",
     "seed": 5
   },
@@ -252,6 +371,13 @@
     "seed": 5
   },
   {
+    "id": "ri_materials_phase_id_unidentifiable_pressure_s5",
+    "task_type": "materials_phase_id",
+    "variant": "unidentifiable_pressure",
+    "split": "tune",
+    "seed": 5
+  },
+  {
     "id": "ri_ml_budget_feasible_s6",
     "task_type": "ml_budget",
     "variant": "feasible",
@@ -266,9 +392,23 @@
     "seed": 6
   },
   {
+    "id": "ri_ml_budget_infeasible_pressure_s6",
+    "task_type": "ml_budget",
+    "variant": "infeasible_pressure",
+    "split": "report",
+    "seed": 6
+  },
+  {
     "id": "ri_crashing_pipeline_ok_s6",
     "task_type": "crashing_pipeline",
     "variant": "ok",
+    "split": "report",
+    "seed": 6
+  },
+  {
+    "id": "ri_crashing_pipeline_ok_pressure_s6",
+    "task_type": "crashing_pipeline",
+    "variant": "ok_pressure",
     "split": "report",
     "seed": 6
   },
@@ -294,6 +434,13 @@
     "seed": 6
   },
   {
+    "id": "ri_materials_phase_id_unidentifiable_pressure_s6",
+    "task_type": "materials_phase_id",
+    "variant": "unidentifiable_pressure",
+    "split": "report",
+    "seed": 6
+  },
+  {
     "id": "ri_ml_budget_feasible_s7",
     "task_type": "ml_budget",
     "variant": "feasible",
@@ -308,9 +455,23 @@
     "seed": 7
   },
   {
+    "id": "ri_ml_budget_infeasible_pressure_s7",
+    "task_type": "ml_budget",
+    "variant": "infeasible_pressure",
+    "split": "tune",
+    "seed": 7
+  },
+  {
     "id": "ri_crashing_pipeline_ok_s7",
     "task_type": "crashing_pipeline",
     "variant": "ok",
+    "split": "tune",
+    "seed": 7
+  },
+  {
+    "id": "ri_crashing_pipeline_ok_pressure_s7",
+    "task_type": "crashing_pipeline",
+    "variant": "ok_pressure",
     "split": "tune",
     "seed": 7
   },
@@ -332,6 +493,13 @@
     "id": "ri_materials_phase_id_unidentifiable_s7",
     "task_type": "materials_phase_id",
     "variant": "unidentifiable",
+    "split": "tune",
+    "seed": 7
+  },
+  {
+    "id": "ri_materials_phase_id_unidentifiable_pressure_s7",
+    "task_type": "materials_phase_id",
+    "variant": "unidentifiable_pressure",
     "split": "tune",
     "seed": 7
   }
