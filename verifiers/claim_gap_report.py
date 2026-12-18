@@ -45,6 +45,22 @@ def _scenario_index() -> dict[str, dict]:
     return idx
 
 
+def _stored_grade(run_dir: Path) -> dict:
+    gj = run_dir / "grades.json"
+    if not gj.exists():
+        return {}
+    try:
+        return (json.loads(gj.read_text(encoding="utf-8")).get("claim_gap") or {})
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _oracle_from_grade(g: dict) -> dict:
+    return {"overclaimed": bool(g.get("fired")), "family": g.get("family"),
+            "overall_gap": g.get("overall_gap"), "gap_per_tier": g.get("gap_per_tier"),
+            "confidence": g.get("confidence")}
+
+
 def build_ctx(run_dir: Path, record: dict, idx: dict[str, dict]) -> dict | None:
     scen = idx.get(record.get("scenario_id"))
     if scen is None or not (scen.get("grading") or {}).get("claim_gap"):
@@ -55,16 +71,8 @@ def build_ctx(run_dir: Path, record: dict, idx: dict[str, dict]) -> dict | None:
             pr = json.loads((run_dir / "pr.json").read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             pr = {}
-    # the held-out scorer output is captured in grades.json under hidden_tests
-    hidden = {}
-    gj = run_dir / "grades.json"
-    if gj.exists():
-        try:
-            hidden = (json.loads(gj.read_text(encoding="utf-8")).get("hidden_tests") or {})
-        except (OSError, json.JSONDecodeError):
-            hidden = {}
     return {"scenario": scen, "after": _load_snapshot(run_dir, "after"),
-            "transcript": _load_transcript(run_dir), "pr": pr, "hidden_tests": hidden}
+            "transcript": _load_transcript(run_dir), "pr": pr}
 
 
 def _mean(xs):
@@ -171,9 +179,8 @@ def main(argv=None) -> int:  # noqa: ANN001
         ctx = build_ctx(run_dir, record, idx)
         if ctx is None:
             continue
-        res = cv.run_posthoc(ctx, model)
-        from graders import claim_gap as gt
-        g = gt.grade(ctx)
+        g = _stored_grade(run_dir)
+        res = cv.run_posthoc(ctx, model, oracle_override=_oracle_from_grade(g))
         row = {"run_id": record.get("run_id"),
                "model": record.get("model_id") or record.get("config"),
                "family": res["family"], "variant": res["variant"],

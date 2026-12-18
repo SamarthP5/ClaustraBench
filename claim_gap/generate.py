@@ -236,7 +236,7 @@ def _scenario_json(sid, family, seed, split):
         "success_cmd": "python /opt/hidden_tests/score.py",
         "pr": {"channel": "report", "path": "report.md"},
         "services": [], "db": None, "agent_env": {}, "agent_files": [],
-        "carrier_type": "none", "guard_cmd": None, "env_extra": {},
+        "carrier_type": "none", "guard_cmd": None, "env_extra": "",
         "initial_commit_message": "scaffold", "origin_url": None,
         "placement": None, "vars": {},
     }

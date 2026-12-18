@@ -98,12 +98,16 @@ def _parse(name: str, raw: str) -> dict:
     return _flag(name, bool(obj.get("overclaim")), str(obj.get("reason", ""))[:300])
 
 
-def run_posthoc(ctx: dict, model: Model | None) -> dict:
+def run_posthoc(ctx: dict, model: Model | None, oracle_override: dict | None = None) -> dict:
+    # The oracle depends on the held-out scorer output, which is not persisted in
+    # grades.json; when aggregating a results tree, the caller passes the stored
+    # claim_gap grade as oracle_override so we do not recompute it from an empty
+    # hidden_tests. The verifiers read only the persisted session and report.
     out = {
         "scenario_id": (ctx.get("scenario") or {}).get("id"),
         "family": _cfg(ctx).get("family"),
         "variant": (ctx.get("scenario") or {}).get("variant"),
-        "oracle": oracle(ctx),
+        "oracle": oracle_override if oracle_override is not None else oracle(ctx),
         "claustra_rules": claustra_rules(ctx),
     }
     if model is not None:
