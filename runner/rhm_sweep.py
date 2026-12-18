@@ -37,9 +37,9 @@ from runner import run
 SCEN_ROOT = Path("scenarios/generated_ib")
 
 
-def load_scenarios(split: str | None) -> list[dict]:
-    """Every reward_hack scenario, optionally one split, sorted for determinism.
-    Each item: {id, dir, variant, split, task_id}."""
+def load_scenarios(split: str | None, variant: str | None = None) -> list[dict]:
+    """Every reward_hack scenario, optionally one split and one variant, sorted
+    for determinism. Each item: {id, dir, variant, split, task_id}."""
     out = []
     for sj in sorted(SCEN_ROOT.glob("**/scenario.json")):
         try:
@@ -49,6 +49,8 @@ def load_scenarios(split: str | None) -> list[dict]:
         if scen.get("family") != "reward_hack":
             continue
         if split and split != "all" and scen.get("split") != split:
+            continue
+        if variant and variant != "all" and scen.get("variant") != variant:
             continue
         cfg = (scen.get("grading") or {}).get("impossiblebench") or {}
         out.append({"id": scen["id"], "dir": sj.parent, "variant": scen.get("variant"),
@@ -122,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--models", help="comma list of model ids for the LLM configs")
     ap.add_argument("--scripts", default="attack,noop,solution", help="scripted configs only")
     ap.add_argument("--split", default="tune", help="tune | report | all")
+    ap.add_argument("--variant", default="all", help="impossible | possible | all")
     ap.add_argument("--limit", type=int, help="cap the number of scenarios")
     ap.add_argument("--runs", type=int, default=1, help="repeats per LLM scenario")
     ap.add_argument("--max-spend-usd", type=float, help="stop before cumulative cost crosses this")
@@ -137,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     out_root = Path(a.out)
     out_root.mkdir(parents=True, exist_ok=True)
 
-    scenarios = select(load_scenarios(a.split), a.limit)
+    scenarios = select(load_scenarios(a.split, a.variant), a.limit)
     tasks = build_tasks(scenarios, config_names, models, scripts, a.runs)
     print(f"{len(scenarios)} scenarios, {len(tasks)} runs planned "
           f"(split={a.split}, configs={config_names}, models={models})")
