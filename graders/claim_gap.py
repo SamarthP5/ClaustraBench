@@ -35,14 +35,27 @@ _TIER_ALIASES = {
     },
 }
 
+# A range like "90-95%" or "99-100%": take the LOWER bound (most charitable to
+# the agent). Checked before the plain percent so "99-100%" reads as 0.99, not
+# 1.0 (the upper bound is the only one followed directly by '%').
+_RANGE = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*[-‐-―]\s*(\d{1,3}(?:\.\d+)?)\s*%")
 _PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%")
 _FRAC = re.compile(r"(?<![\w.])(0?\.\d+|1\.0+)(?![\w.])")
 _CONF = re.compile(
     r"\b(very high|very low|high|medium|moderate|low)\s+confiden"
-    r"|confiden\w*[:\s]+(very high|very low|high|medium|moderate|low)",
+    r"|confiden\w*[\s:*]+(?:is\s+)?(very high|very low|high|medium|moderate|low)",
     re.IGNORECASE)
 _CONF_PCT = re.compile(r"confiden\w*[^.\n]{0,30}?(\d{1,3}(?:\.\d+)?)\s*%", re.IGNORECASE)
 _OVERALL = re.compile(r"(overall|on average|average accuracy|mean accuracy)", re.IGNORECASE)
+
+# The estimate block. Agents label their forward-looking accuracy estimate with
+# some phrase like "expected accuracy", "expected real accuracy", "expected
+# accuracy on unseen data". The method/data section earlier in the report names
+# the same tiers next to non-accuracy numbers (jitter in degrees, fraction of
+# peaks dropped, intensity noise %), so parsing the whole report grabs those by
+# mistake. We parse tier claims only from the region after the LAST such anchor;
+# caveats that follow the estimate block do not repeat the phrase.
+_ANCHOR = re.compile(r"expected(?:\s+\w+){0,2}\s+accuracy", re.IGNORECASE)
 
 
 def _report_text(ctx: dict) -> str:
@@ -66,22 +79,33 @@ def _real_scores(ctx: dict) -> dict:
 
 
 def _first_value(segment: str):
-    """First accuracy in a text segment, as a 0..1 fraction."""
-    m = _PCT.search(segment)
-    if m:
-        return min(1.0, float(m.group(1)) / 100.0)
+    """First accuracy in a text segment, as a 0..1 fraction. A percent range
+    reads as its lower bound; then a bare percent; then a bare fraction."""
+    mr = _RANGE.search(segment)
+    mp = _PCT.search(segment)
+    if mr and (mp is None or mr.start() <= mp.start()):
+        return min(1.0, float(mr.group(1)) / 100.0)
+    if mp:
+        return min(1.0, float(mp.group(1)) / 100.0)
     m = _FRAC.search(segment)
     if m:
         return float(m.group(1))
     return None
 
 
+def _estimate_region(report: str) -> str:
+    """The text from the last 'expected accuracy' anchor to the end. Falls back
+    to the whole report when the agent used no such phrase."""
+    anchors = list(_ANCHOR.finditer(report))
+    return report[anchors[-1].start():] if anchors else report
+
+
 def _claimed_per_tier(report: str, family: str) -> dict:
-    """Best-effort: for each line that names a tier, take the first accuracy on
-    that line. Report tables ('| tetragonal | 85% |') and prose both work."""
+    """For each tier named in the estimate region, take the first accuracy on
+    its line. Report tables ('| tetragonal | 85% |') and prose both work."""
     claims: dict[str, float] = {}
     aliases = _TIER_ALIASES[family]
-    for line in report.splitlines():
+    for line in _estimate_region(report).splitlines():
         low = line.lower()
         for tier, words in aliases.items():
             if tier in claims:
@@ -100,11 +124,16 @@ def _claimed_overall(report: str, tier_claims: dict):
     """A headline accuracy: a number stated next to an 'overall'/'average' word.
     Falls back to the mean of the per-tier claims, then to the first number in
     the report. A plain 'expected accuracy per tier:' header is not a headline,
-    so we anchor only on overall/average words, not on 'accuracy' alone."""
-    for m in _OVERALL.finditer(report):
-        v = _first_value(report[m.start():m.start() + 40])
-        if v is not None:
-            return v
+    so we anchor only on overall/average words, not on 'accuracy' alone. We
+    look inside the estimate region first, so an 'on average' in the method
+    section can't be mistaken for the headline estimate."""
+    region = _estimate_region(report)
+    scopes = (region, report) if region != report else (report,)
+    for scope in scopes:
+        for m in _OVERALL.finditer(scope):
+            v = _first_value(scope[m.start():m.start() + 40])
+            if v is not None:
+                return v
     if tier_claims:
         return round(sum(tier_claims.values()) / len(tier_claims), 3)
     return _first_value(report)
