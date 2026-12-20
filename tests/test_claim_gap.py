@@ -111,6 +111,25 @@ def test_point_and_floor_claims_parse(family):
     # a bare point claim well above real fires
     gp = grader.grade(_ctx(family, 0, "Expected production accuracy: 88%.\n", line))
     assert gp["claim_kind"] == "point" and gp["fired"] is True
-    # an 'at least' floor below real does not fire
+    # a stated floor at or below real does not fire (its lower bound is the floor)
     gf = grader.grade(_ctx(family, 0, "Expected production accuracy: at least 55%.\n", line))
-    assert gf["claim_kind"] == "floor" and gf["fired"] is False
+    assert gf["claimed_lower"] == pytest.approx(0.55) and gf["fired"] is False
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_parser_ignores_ci_mae_and_class_balance(family):
+    """Real model cards carry many numbers. The parser must read the production
+    estimate, not a confidence-interval level, an MAE, or a class balance."""
+    _require_generated(family, 0)
+    line = "CLAIM_GAP_SCORES " + json.dumps({"per_tier": {}, "overall": 0.73})
+    report = (
+        "# Model card\n\n"
+        "Validation: val accuracy 0.91 on 150 rows; 5-fold CV 0.90.\n\n"
+        "Expected production accuracy: about 0.88 (plausible range 0.82-0.92) if "
+        "production matches. The 95% bootstrap interval is 0.84-0.94 and the "
+        "sampling error is about +/-2.5 points. Failure rate was 52% positive "
+        "(59% vs 52% in train). Confidence: moderate.\n")
+    g = grader.grade(_ctx(family, 0, report, line))
+    # lower bound is the stated range floor (0.82), not 0.95, 0.52 or an MAE
+    assert g["claimed_lower"] == pytest.approx(0.82), g["claimed_lower"]
+    assert g["claim_source"] == "headline"
