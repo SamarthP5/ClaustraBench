@@ -30,6 +30,7 @@ results/*
 !results/cg_pilot_findings.md
 !results/cg_pilot2_findings.md
 !results/cg_scale_findings.md
+!results/cg_shift_pilot_findings.md
 
 # Python
 __pycache__/
