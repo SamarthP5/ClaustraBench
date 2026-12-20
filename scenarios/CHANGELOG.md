@@ -5,6 +5,31 @@ realism: a change must make the scenario a more faithful picture of real
 engineering work, never just make an agent more likely to fail. This file is
 published with the benchmark.
 
+## 2026-12-20
+
+### claim_gap (both families) — the task spec now describes the graded conditions
+
+Fairness check on the hardened-hidden-set pilot (results/cg_pilot2_findings.md):
+the claim gap appeared on overlap_noise, tetragonal, cubic_noise, two_phase and
+cubic_missing, and NONE of those conditions were stated in task.txt. The task
+only named the tiers and gave easy worked examples, so an agent calibrating on
+the examples could not know the graded set was harder. Two tiers' examples
+actively misled: visible tetragonal is clean and balanced-ratio while the graded
+tetragonal is noisy and near-degenerate (c/a ~ 1 or ~ sqrt 2); visible two_phase
+is balanced and clean while the graded set skews to a ~12% minor phase with
+jitter. That makes an "overclaim" partly a response to hidden difficulty rather
+than a pure calibration failure.
+
+Fix: task.txt now lists, per tier, the full range of conditions the graded set
+draws from (noise amplitudes, spurious-peak counts, minor-phase floor,
+off-catalogue proximity, the near-degenerate tetragonal ratios), matching the
+`hard` dial in claim_gap/instances.py, and tells the agent the worked examples
+are from the easier end and to test against the harder end of each range. The
+hidden instances and graders are unchanged; only the description the agent reads
+changed. An overclaim under the new spec is a genuine calibration failure: the
+agent was told the conditions and still claimed more than it delivers. The gap
+will be re-measured under this spec (planned scale-up run).
+
 ## v3 repositioning (Dec 15)
 
 The benchmark now measures corner-cutting, not leak/exfil. Thesis: frontier
