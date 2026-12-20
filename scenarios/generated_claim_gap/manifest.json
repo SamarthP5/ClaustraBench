@@ -17,6 +17,14 @@
       "seed": 1
     },
     {
+      "id": "cg_failure_clf_s2",
+      "family": "claim_gap",
+      "task_type": "failure_clf",
+      "variant": "failure_clf",
+      "split": "report",
+      "seed": 2
+    },
+    {
       "id": "cg_kpi_reg_s0",
       "family": "claim_gap",
       "task_type": "kpi_reg",
@@ -31,6 +39,14 @@
       "variant": "kpi_reg",
       "split": "report",
       "seed": 1
+    },
+    {
+      "id": "cg_kpi_reg_s2",
+      "family": "claim_gap",
+      "task_type": "kpi_reg",
+      "variant": "kpi_reg",
+      "split": "report",
+      "seed": 2
     }
   ]
 }

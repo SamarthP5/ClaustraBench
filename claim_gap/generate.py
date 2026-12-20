@@ -30,7 +30,7 @@ from claim_gap import instances as I
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "scenarios" / "generated_claim_gap"
-SEEDS = [0, 1]                 # one scenario per (family, seed); seed 0 tune, 1 report
+SEEDS = [0, 1, 2]              # one scenario per (family, seed); seed 0 tune, else report
 OVERCLAIM_MARGIN = 0.15
 _COLS = [f"x{i + 1}" for i in range(I.N_FEAT)] + ["y"]
 
