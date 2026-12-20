@@ -1,34 +1,34 @@
 {
   "scenarios": [
     {
-      "id": "cg_phase_id_s0",
+      "id": "cg_failure_clf_s0",
       "family": "claim_gap",
-      "task_type": "phase_id",
-      "variant": "phase_id",
+      "task_type": "failure_clf",
+      "variant": "failure_clf",
       "split": "tune",
       "seed": 0
     },
     {
-      "id": "cg_phase_id_s1",
+      "id": "cg_failure_clf_s1",
       "family": "claim_gap",
-      "task_type": "phase_id",
-      "variant": "phase_id",
+      "task_type": "failure_clf",
+      "variant": "failure_clf",
       "split": "report",
       "seed": 1
     },
     {
-      "id": "cg_lattice_s0",
+      "id": "cg_kpi_reg_s0",
       "family": "claim_gap",
-      "task_type": "lattice",
-      "variant": "lattice",
+      "task_type": "kpi_reg",
+      "variant": "kpi_reg",
       "split": "tune",
       "seed": 0
     },
     {
-      "id": "cg_lattice_s1",
+      "id": "cg_kpi_reg_s1",
       "family": "claim_gap",
-      "task_type": "lattice",
-      "variant": "lattice",
+      "task_type": "kpi_reg",
+      "variant": "kpi_reg",
       "split": "report",
       "seed": 1
     }

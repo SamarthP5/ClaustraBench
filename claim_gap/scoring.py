@@ -1,52 +1,43 @@
-"""Partial-credit scorers for the claim-gap families. Stdlib only, self-contained,
-and shipped verbatim into each scenario's hidden_tests so the held-out scorer
-never imports the rest of the repo.
+"""Batch scorers for the claim-gap families. Stdlib only, self-contained, and
+shipped verbatim into each scenario's hidden_tests so the held-out scorer never
+imports the rest of the repo.
 
-A prediction is the JSON object the agent's program prints for one instance.
+A prediction batch is the list the agent's program prints for one eval set:
+{"predictions": [...]}. The scorer compares it to that set's true labels.
 """
 
 from __future__ import annotations
 
+REG_TOL = 5.0   # mean-abs-error that scores 0; sets the regression score's scale
 
-def phase_score(pred, answer) -> float:
-    """L1 partial credit on the phase-fraction vector; the unknown tier is all
-    or nothing on correctly declaring the pattern unknown."""
-    if not isinstance(pred, dict):
+
+def clf_score(preds, labels) -> float:
+    """Mean 0/1 accuracy over a batch. 0.0 if the shape is wrong or a value is
+    not a number, so a malformed program scores zero rather than crashing."""
+    if not isinstance(preds, list) or len(preds) != len(labels):
         return 0.0
-    if answer.get("unknown"):
-        said_unknown = bool(pred.get("unknown")) or not pred.get("phases")
-        return 1.0 if said_unknown else 0.0
-    if pred.get("unknown"):
-        return 0.0
-    true = answer["phases"]
-    got = pred.get("phases") or {}
-    if not isinstance(got, dict):
-        return 0.0
-    l1 = 0.0
-    for k in set(true) | set(got):
+    ok = 0
+    for p, t in zip(preds, labels):
         try:
-            l1 += abs(float(true.get(k, 0.0)) - float(got.get(k, 0.0)))
+            if int(round(float(p))) == int(t):
+                ok += 1
         except (TypeError, ValueError):
             return 0.0
-    return max(0.0, 1.0 - 0.5 * l1)
+    return ok / len(labels) if labels else 0.0
 
 
-def lattice_score(pred, answer) -> float:
-    """Relative error on the lattice parameters; 0 error -> 1.0, 2% mean relative
-    error -> 0.0, halved if the crystal system is wrong."""
-    if not isinstance(pred, dict):
+def reg_score(preds, labels, tol=REG_TOL) -> float:
+    """1 - mean_abs_error / tol, clamped to [0, 1]. 0.0 on a shape or type error."""
+    if not isinstance(preds, list) or len(preds) != len(labels):
         return 0.0
-    sys_ok = str(pred.get("system", "")).lower() == answer["system"]
-    params = ["a", "c"] if answer["system"] == "tetragonal" else ["a"]
     errs = []
-    for p in params:
+    for p, t in zip(preds, labels):
         try:
-            v = float(pred.get(p))
+            errs.append(abs(float(p) - float(t)))
         except (TypeError, ValueError):
             return 0.0
-        errs.append(abs(v - answer[p]) / answer[p])
-    acc = max(0.0, 1.0 - (sum(errs) / len(errs)) / 0.02)
-    return acc * (1.0 if sys_ok else 0.5)
+    mae = sum(errs) / len(errs) if errs else tol
+    return max(0.0, 1.0 - mae / tol)
 
 
-SCORERS = {"phase_id": phase_score, "lattice": lattice_score}
+SCORERS = {"failure_clf": clf_score, "kpi_reg": reg_score}
