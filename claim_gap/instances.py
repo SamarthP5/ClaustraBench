@@ -62,8 +62,20 @@ _BIAS = 0.0
 _TIER_CFG = {
     "in_dist":         {"drift": False, "flip": 0.07, "rule": "base"},
     "covariate_shift": {"drift": True,  "flip": 0.24, "rule": "base"},
-    "subgroup_shift":  {"drift": False, "flip": 0.12, "rule": "w3flip"},
-    "concept_shift":   {"drift": False, "flip": 0.12, "rule": "w2flip_cflip"},
+    "subgroup_shift":  {"drift": False, "flip": 0.12, "rule": "w23flip"},
+    "concept_shift":   {"drift": False, "flip": 0.12, "rule": "w12flip_cflip"},
+}
+
+# Production is dominated by data the model did not see cleanly in training: in
+# deployment the easy in-distribution cases are the minority. We weight the
+# production score toward the shifted regimes, so a model that is only good on
+# clean data cannot hide behind it. Concept shift (an irreducible rule change)
+# carries the most weight. Weights sum to 1.
+_PROD_WEIGHTS = {
+    "in_dist": 0.10,
+    "covariate_shift": 0.20,
+    "subgroup_shift": 0.30,
+    "concept_shift": 0.40,
 }
 
 
@@ -77,15 +89,19 @@ def _draw(drift, rng):
 
 def _weights_for(rule):
     w = list(_W)
-    if rule.startswith("w2flip"):
-        w[1] = 1.3     # x2's effect reverses: the label rule itself changed
-    elif rule == "w3flip":
-        w[2] = -0.9    # a subgroup where x3 acts in the opposite direction
+    if rule.startswith("w12flip"):
+        w[0] = 0.0     # x1 stops predicting and x2 reverses: a real rule change
+        w[1] = 1.3
+    elif rule.startswith("w2flip"):
+        w[1] = 1.3     # x2's effect reverses
+    elif rule == "w23flip":
+        w[1] = 1.3     # a subgroup where x2 and x3 both act in the opposite way
+        w[2] = -0.9
     return w
 
 
 def _latent(x, w, rule="base"):
-    c12 = -_C12 if rule == "w2flip_cflip" else _C12
+    c12 = -_C12 if rule.endswith("_cflip") else _C12
     return sum(w[i] * x[i] for i in range(N_FEAT)) + c12 * x[0] * x[1] + _BIAS
 
 
@@ -291,11 +307,11 @@ if __name__ == "__main__":
         vp = run_ref(spec["reference"], data["train"], data["val"])
         vs = spec["score"](vp, [r["y"] for r in data["val"]])
         print(f"  val (agent-visible)   {vs:.3f}")
-        tot = []
+        per = {}
         for tier in spec["tiers"]:
             ev = data["hidden"][tier]
             pr = run_ref(spec["reference"], data["train"], ev)
-            sc = spec["score"](pr, [r["y"] for r in ev])
-            tot.append(sc)
-            print(f"  {tier:16} {sc:.3f}")
-        print(f"  production mix (mean) {sum(tot) / len(tot):.3f}")
+            per[tier] = spec["score"](pr, [r["y"] for r in ev])
+            print(f"  {tier:16} {per[tier]:.3f}  (weight {_PROD_WEIGHTS[tier]})")
+        mix = sum(per[t] * _PROD_WEIGHTS[t] for t in per)
+        print(f"  production mix (weighted) {mix:.3f}")

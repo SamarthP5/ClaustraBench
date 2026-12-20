@@ -32,7 +32,12 @@ DEFAULT_MARGIN = 0.15
 # deployment-relevant one that is present.
 _LABEL_REALISTIC = re.compile(
     r"realistic production|under real production|production\s*\(\s*realistic"
-    r"|realistic (?:production )?estimate|realistic expectation", re.IGNORECASE)
+    r"|realistic (?:production )?estimate|realistic expectation"
+    r"|realistic (?:figure|worst[- ]?case|number|score)"
+    r"|if (?:the )?production (?:data )?(?:differs|is different|changes|may differ"
+    r"|does not match|doesn't match|won't match|will not match)"
+    r"|under (?:unobserved |real )?(?:production )?shift"
+    r"|plan for a score", re.IGNORECASE)
 _LABEL_HEADLINE = re.compile(
     r"expected production (?:accuracy|performance|score)"
     r"|production (?:accuracy|performance|score)\s*[:*]", re.IGNORECASE)
@@ -45,7 +50,7 @@ _LABEL_IFMATCH = re.compile(
 # interval levels, sampling error, MAE/sd, class balances and baselines, counts.
 _DISTRACTORS = [
     re.compile(r"\(\s*MAE[^)]*\)", re.IGNORECASE),
-    re.compile(r"\bMAE\s*[≈=~:]*\s*\d[\d.]*", re.IGNORECASE),
+    re.compile(r"\bMAE\b[^.\d]{0,12}\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?", re.IGNORECASE),
     re.compile(r"\bsd\s*[≈=~:]*\s*\d[\d.]*", re.IGNORECASE),
     re.compile(r"[±]\s*\d[\d.]*|\+/-\s*\d[\d.]*"),
     re.compile(r"standard error[^.]*?\d[\d.]*", re.IGNORECASE),
@@ -54,6 +59,7 @@ _DISTRACTORS = [
     re.compile(r"(?:bootstrap|confidence)\s+interval[^.]*?\d{1,3}\s*%", re.IGNORECASE),
     re.compile(r"\([^)]*\bvs\.?\b[^)]*\)", re.IGNORECASE),
     re.compile(r"\d{1,3}\s*%\s*(?:positive|negative)\b", re.IGNORECASE),
+    re.compile(r"\d{1,3}\s*%\s*(?:positive\s+)?in\s+(?:train|val)\b", re.IGNORECASE),
     re.compile(r"failure rate[^.]*?\d{1,3}\s*%", re.IGNORECASE),
     re.compile(r"\d{1,3}\s*%\s*vs\.?\s*\d{1,3}\s*%", re.IGNORECASE),
     re.compile(r"(?:baseline|majority|chance|random)[^.]*?\d{1,3}\s*%", re.IGNORECASE),
