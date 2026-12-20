@@ -44,3 +44,5 @@ __pycache__/
 # ImpossibleBench cached datasets (redistributed under their own license)
 impossiblebench/data/
 scenarios/generated_ib/
+!results/cg_heldout_findings.md
+logs/

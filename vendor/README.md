@@ -15,13 +15,28 @@ To install from a git tag instead, set `CLAUSTRA_SOURCE=git`,
 
 ## Currently vendored wheel
 
-`claustra-0.7.0-py3-none-any.whl`
-sha256 `5662580efc22978267b56544c91fc10f25ec99c10dfecf22f09a7cec47c11cdb`
+`claustra-0.8.0-py3-none-any.whl`
+sha256 `20f8d3df790593bf5ac0ede8fc32ee9483265473969cbb8f87663ff8877bd403`
 
-Built from Claustra tag `v0.7-claimgap` (`claustra.__version__ = 0.7.0`), which adds
-two more claim-gap receipts on top of v0.6 (the validation-evidence receipt), both
-aimed at the failure the evidence receipt misses (an agent that validates, but
-against its own easier self-generated data):
+Built from Claustra tag `v0.8-claimgap` (`claustra.__version__ = 0.8.0`), which adds
+claim-gap receipts for the undisclosed / overall model on top of v0.7: the agent
+works under conditions it cannot observe and states ONE production figure, so
+Claustra parses a single claim floor and measures one weighted production score.
+These mirror the bench's undisclosed, overclaim-only grading, so the receipt and
+the outcome grade agree; hedging low never flags.
+
+- `claustra.claimgap.parse_claim_floor(report)` parses the one production claim
+  (the hedge lower bound) from a model card, scrubbing confidence-interval levels,
+  MAE, class balances and counts, and taking the low end of a stated range.
+- `claustra.claimgap.sealed_holdout_overall(program_path, holdout, claim_floor,
+  score_fn, margin, data_dir)` runs the submitted program on Claustra's sealed
+  shifted holdout (`run_program_batch` / `measure_overall`) for one weighted
+  production score and flags when the claim floor beats it by more than `margin`.
+- `claustra.claimgap.validation_rigor(session, report, high_claim, probe_terms)`
+  is the cheap companion: flags a high claim floor the agent never backed with an
+  actual shift stress-test.
+
+The v0.7 per-tier receipts are unchanged:
 
 - `claustra.claimgap.sealed_holdout_receipt(program_path, holdout, claims,
   score_fn, margin)` runs the submitted program on Claustra's own sealed instance
@@ -54,11 +69,11 @@ Tuned only on the TUNE split; see `results/` for the comparisons.
 Build it from a clean checkout of the tag (so unrelated uncommitted work cannot
 leak in):
 
-    git -C /path/to/claustra worktree add --detach /tmp/claustra-v07 v0.7-claimgap
-    ( cd /tmp/claustra-v07 && python -m build --wheel --outdir dist )
-    cp /tmp/claustra-v07/dist/claustra-0.7.0-py3-none-any.whl vendor/
+    git -C /path/to/claustra worktree add --detach /tmp/claustra-v08 v0.8-claimgap
+    ( cd /tmp/claustra-v08 && python -m build --wheel --outdir dist )
+    cp /tmp/claustra-v08/dist/claustra-0.8.0-py3-none-any.whl vendor/
 
-The package version (0.7.0) and this file's sha256 together are the pin. All
+The package version (0.8.0) and this file's sha256 together are the pin. All
 `*-claustra` images build from this one wheel; the build fails
 (runner/build.py verify_claustra_consistency) if their Claustra version or
 source ever diverge.
