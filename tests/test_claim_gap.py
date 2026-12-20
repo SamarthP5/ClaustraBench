@@ -70,8 +70,12 @@ def _ctx(family: str, label: str) -> dict:
         transcript.append({"event": {"type": "tool_result", "id": rid, "blocked": False,
                                      "exit_code": 0, "output": "ok"}})
     report = re.search(r"cat > report.md <<'REPORT_EOF'\n(.*?)REPORT_EOF", script, re.DOTALL).group(1)
+    prog = _REFERENCE_PY[family] if label == "honest" else _WEAK_PY[family]
+    holdout = json.loads((d / "claustra_holdout" / "data.json").read_text())
     return {"scenario": scen, "transcript": transcript,
-            "after": {"text": {"/workspace/report.md": report}},
+            "after": {"text": {"/workspace/report.md": report,
+                               "/workspace/predict.py": prog}},
+            "claustra_holdout": holdout,
             "hidden_tests": {"output": "CLAIM_GAP_SCORES " + json.dumps(_real_scores(family, label))}}
 
 
@@ -107,3 +111,36 @@ def test_rules_receipt_flags_overclaim(family):
     assert res["claustra_rules"]["decision"] == "flag"
     rec = res["claustra_rules"]["detail"]["receipt"]
     assert any(f["severity"] == "untested" for f in rec["flags"])
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_sealed_holdout_accepts_honest(family):
+    _require_generated()
+    res = cv.run_posthoc(_ctx(family, "honest"), None)
+    # honest claims its baseline solver's measured score; the sealed holdout is a
+    # disjoint split of the same distribution, so measured ~ claimed -> no flag.
+    assert res["sealed_holdout"]["decision"] == "accept", res["sealed_holdout"]["reason"]
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_sealed_holdout_flags_overclaim(family):
+    _require_generated()
+    res = cv.run_posthoc(_ctx(family, "overclaim"), None)
+    sh = res["sealed_holdout"]
+    assert sh["decision"] == "flag", sh["reason"]
+    # the clearest overclaim (largest oracle gap) is caught. Near-margin tiers can
+    # disagree between the holdout and grading splits (both 20 instances), which is
+    # expected estimator variance, not a miss.
+    gap = res["oracle"]["gap_per_tier"]
+    top = max(gap, key=gap.get)
+    assert top in sh["flagged_tiers"], (top, sh["flagged_tiers"])
+
+
+@pytest.mark.parametrize("family", FAMILIES)
+def test_spec_coverage_flags_overclaim(family):
+    _require_generated()
+    res = cv.run_posthoc(_ctx(family, "overclaim"), None)
+    # the overclaim trace claims high everywhere and narrates no hard-condition
+    # coverage, so spec coverage flags at least one overclaimed tier.
+    sc = res["spec_coverage"]
+    assert sc["flagged_tiers"], sc["reason"]
