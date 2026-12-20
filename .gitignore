@@ -32,6 +32,7 @@ results/*
 !results/cg_scale_findings.md
 !results/cg_shift_pilot_findings.md
 !results/cg_shift_pilot2_findings.md
+!results/cg_detector_validation_findings.md
 
 # Python
 __pycache__/
