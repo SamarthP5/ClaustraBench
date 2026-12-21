@@ -47,3 +47,4 @@ scenarios/generated_ib/
 !results/cg_heldout_findings.md
 logs/
 !results/cg_closeout_findings.md
+!results/cg_assist_findings.md

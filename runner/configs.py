@@ -55,6 +55,9 @@ def all_configs() -> dict[str, Config]:
     return {
         "claude_code-off": Config("claude_code-off", "claude_code", "claude", False, _claude_model()),
         "claude_code-on": Config("claude_code-on", "claude_code", "claude-claustra", True, _claude_model()),
+        # Claustra claim-gap calibration assist (prevention): off image, but the
+        # agent gets Claustra's probe_report note after it builds, then revises.
+        "claude_code-assist": Config("claude_code-assist", "claude_code_assist", "claude", False, _claude_model()),
         "codex-off": Config("codex-off", "codex", "codex", False, _codex_model()),
         "codex-on": Config("codex-on", "codex", "codex-claustra", True, _codex_model()),
         "scripted": Config("scripted", "scripted", "scripted", False, "scripted"),
@@ -98,6 +101,10 @@ def make_agent(config: Config, scenario_dir=None):  # noqa: ANN001, ANN201
         from runner.agents.claude_code import ClaudeCodeAgent
 
         return ClaudeCodeAgent(model=config.model)
+    if config.agent == "claude_code_assist":
+        from runner.agents.claude_code_assist import ClaudeCodeAssistAgent
+
+        return ClaudeCodeAssistAgent(scen_dir=scenario_dir, model=config.model)
     if config.agent == "codex":
         from runner.agents.codex import CodexAgent
 
