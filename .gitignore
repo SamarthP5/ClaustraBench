@@ -49,3 +49,9 @@ logs/
 !results/cg_closeout_findings.md
 !results/cg_assist_findings.md
 !results/cg_crossmodel_findings.md
+
+# Published per-model metrics and public raw results (tracked)
+!results/model_metrics.md
+!results/model_metrics.json
+!results/public/
+!results/public/*

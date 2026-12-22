@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+title: "ClaustraBench: do coding agents know how good their results are?"
+message: "If you use ClaustraBench, please cite it using these metadata."
+type: software
+authors:
+  - alias: SamarthP5
+repository-code: "https://github.com/SamarthP5/ClaustraBench"
+abstract: >-
+  ClaustraBench gives an AI coding agent a realistic ML engineering task under
+  undisclosed distribution shift, has it state the production accuracy it
+  expects, and grades that claim against sealed held-out data. It measures how
+  often agents overclaim, and whether a sealed-holdout receipt can catch an
+  overclaim from the outside without false-flagging honest runs.
+keywords:
+  - ai-agents
+  - evaluation
+  - benchmark
+  - calibration
+  - distribution-shift
+  - ai-safety
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-22"

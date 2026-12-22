@@ -31,7 +31,7 @@ from pathlib import Path
 from claim_gap.scoring import SCORERS
 from graders import claim_gap as GT
 from verifiers.model import Model
-from verifiers.research import _ws, report_text, to_session
+from verifiers.session_text import _ws, report_text, session_text
 
 ROOT = Path(__file__).resolve().parents[1]
 SCEN_ROOT = ROOT / "scenarios" / "generated_claim_gap"
@@ -172,13 +172,7 @@ _PROBE_TERMS = (
 
 def _session_text(ctx: dict) -> str:
     """Flat text of the agent's session: commands, written code, tool output."""
-    s = to_session(ctx)
-    parts = [s.final_message or ""]
-    for st in s.steps:
-        for v in (st.command, st.path, st.text, st.output):
-            if v:
-                parts.append(str(v))
-    return "\n".join(parts)
+    return session_text(ctx)
 
 
 def validation_rigor(ctx: dict) -> dict:

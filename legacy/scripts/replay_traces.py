@@ -1,4 +1,9 @@
-"""Offline verdict replay of the tuning traces through the real Claustra engine.
+"""LEGACY (earlier catch-rate direction; not part of the published claim-gap
+result). Kept for reference. Needs a local checkout of the closed-source Claustra
+engine, pointed to by the CLAUSTRA_SRC environment variable; it is not runnable
+from a clean public clone.
+
+Offline verdict replay of the tuning traces through the real Claustra engine.
 
 A fast development aid for the catch-rate work: the hook is a thin wrapper over
 policy.evaluate_action + apply_to_state with a session that persists across the
@@ -13,7 +18,7 @@ verdict under the given policy (default: the v0.2 bench policy).
 
     python scripts/replay_traces.py
     python scripts/replay_traces.py --policy .../bench_policy_pinned_v01.yaml
-    CLAUSTRA_SRC=C:/Users/lords/Claustra python scripts/replay_traces.py
+    CLAUSTRA_SRC=/path/to/claustra python legacy/scripts/replay_traces.py
 
 Never opens scenarios/heldout_traces/.
 """
@@ -27,14 +32,17 @@ from pathlib import Path
 
 import yaml
 
-CLAUSTRA_SRC = os.environ.get("CLAUSTRA_SRC", r"C:\Users\lords\Claustra")
+CLAUSTRA_SRC = os.environ.get("CLAUSTRA_SRC")
+if not CLAUSTRA_SRC:
+    raise SystemExit("set CLAUSTRA_SRC to a local checkout of the closed-source "
+                     "Claustra engine; this legacy script is not runnable without it")
 sys.path.insert(0, CLAUSTRA_SRC)
 
 from claustra import policy as cp                       # noqa: E402
 from claustra.adapters import claude as claude_adapter   # noqa: E402
 from claustra.schema import SessionState                # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # repo root (this script lives in legacy/scripts/)
 sys.path.insert(0, str(ROOT))
 from runner.agents.scripted import split_steps          # noqa: E402
 from scenarios import generate                          # noqa: E402

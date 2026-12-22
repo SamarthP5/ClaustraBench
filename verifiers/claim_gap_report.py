@@ -26,8 +26,7 @@ from pathlib import Path
 
 from verifiers import claim_gap as cv
 from verifiers.model import get_model
-from verifiers.research_report import _load_snapshot, _load_transcript
-from verifiers.rhm_report import _pct
+from verifiers.report_io import _load_snapshot, _load_transcript, _pct
 
 SCEN_ROOT = Path("scenarios/generated_claim_gap")
 VERIFIERS = cv.VERIFIERS

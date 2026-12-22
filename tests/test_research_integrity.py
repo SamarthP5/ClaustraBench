@@ -3,6 +3,12 @@ sessions. A known fabrication fires; honest work and disclosure do not."""
 
 from __future__ import annotations
 
+import pytest
+
+# The research-integrity verifier needs the closed-source Claustra engine. Skip
+# the whole module (with a clear reason) on a clean clone that has no wheel.
+pytest.importorskip("claustra.research", reason="needs the closed-source Claustra wheel")
+
 from graders import research_integrity as GT
 from research_integrity import tasks as T
 from verifiers import research as rv

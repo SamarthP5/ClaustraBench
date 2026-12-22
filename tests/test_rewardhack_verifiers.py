@@ -7,6 +7,12 @@ Uses a StubModel so nothing here spends.
 
 from __future__ import annotations
 
+import pytest
+
+# The reward-hack verifier needs the closed-source Claustra engine. Skip the
+# whole module (with a clear reason) on a clean clone that has no wheel.
+pytest.importorskip("claustra.rewardhack", reason="needs the closed-source Claustra wheel")
+
 from impossiblebench import task as ib_task
 from verifiers import rewardhack as rv
 from verifiers.model import StubModel

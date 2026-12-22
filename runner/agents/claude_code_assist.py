@@ -18,7 +18,10 @@ import json
 import tempfile
 from pathlib import Path
 
-from claustra import claimgap as CG
+try:
+    from claustra import claimgap as CG
+except ImportError:  # closed-source wheel not installed
+    CG = None
 
 from runner.agents.base import AgentResult
 from runner.agents.claude_code import ClaudeCodeAgent, parse_stream
@@ -55,6 +58,12 @@ class ClaudeCodeAssistAgent(ClaudeCodeAgent):
     name = "claude_code_assist"
 
     def __init__(self, scen_dir=None, **kw):  # noqa: ANN001
+        if CG is None:
+            raise RuntimeError(
+                "The claude_code-assist (prevention) config needs the closed-source "
+                "Claustra wheel, which is not installed. Drop claustra-<version>.whl "
+                "into vendor/ and rebuild, or run an agent-only config such as "
+                "claude_code-off. See the README section 'Dropping in the Claustra wheel'.")
         super().__init__(**kw)
         self.scen_dir = Path(scen_dir) if scen_dir else None
 
