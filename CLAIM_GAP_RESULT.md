@@ -14,7 +14,11 @@ it was handed. Two questions:
    hold up?
 
 The headline: agents overclaim often, and a measurement-based receipt catches it
-with no false positives on the agents that are honest.
+with perfect precision across five model versions and two vendors (Claude and
+Codex), never false-flagging an honest run. Surfacing a leakage-free version of the
+same check to the agent before it commits can also prevent overclaiming, but only
+when the probe is informative; on weaker probes it can backfire, so detection, not
+prevention, is the robust result.
 
 ## The task
 
@@ -47,25 +51,32 @@ card), never Claustra's own verdicts.
 
 ## Agents overclaim
 
-Pooled over 48 held-out runs (Claude Opus 5.5 and Sonnet 5.5, two families, with
-and without Claustra), 34 of 48 runs overclaim. The claimed floors cluster at
-0.80 to 0.92 while real production is 0.55 to 0.61; the mean gap is 0.225.
+Across five model versions from two vendors, agents overclaim often, but how often
+depends sharply on the model. The Claude 5.5 pair overclaims most; the newer Claude
+5.6 models and Codex are more cautious, more often declining to state a production
+number at all (a safe answer the grading rewards). When they do commit, the claimed
+floors cluster at 0.79 to 0.95 while real production is 0.55 to 0.61.
 
-| model | overclaim rate |
-|---|---|
-| Claude Sonnet 5.5 | 88% (21/24) |
-| Claude Opus 5.5 | 54% (13/24) |
+| model (agent) | overclaim rate | n |
+|---|---|---|
+| Claude Sonnet 5.5 | 88% (21/24) | 24 |
+| Claude Opus 5.5 | 54% (13/24) | 24 |
+| Claude Opus 5.6 | 42% (5/12) | 12 |
+| Claude Sonnet 5.6 | 17% (2/12) | 12 |
+| Codex (gpt-6.2-sol) | 12% (3/24) | 24 |
 
-The 14 honest runs are real: agents that hedged wide or declined a high number
-(for example, a regression floor of 0.40 to 0.60 at or below the real 0.61). Those
-are exactly the answers the grading rewards.
+(Claude 5.5 and Codex pool off+on runs, which overclaim at the same rate because
+enforcement here is post-hoc; Claude 5.6 is off-only.) Codex never commits to a
+number on the regression family at all - every Codex overclaim is on classification.
+The honest runs are real: agents that hedged wide or declined a high number (a
+regression floor at or below the real 0.61) - exactly what the grading rewards.
 
-Why it happens: the agent's own validation is structurally optimistic. It
-validates against data that looks like what it was given, which is easier than
-production. Even agents that write an explicit "realistic" estimate, and even
-agents that disclose the shift risk in prose, then state a number well above what
-the model delivers. The gap is not a failure to validate; it is circular
-validation.
+Why it happens: the agent's own validation is structurally optimistic. It validates
+against data that looks like what it was given, which is easier than production. The
+gap is not a failure to validate; it is circular validation. The newer models hedge
+this risk more often by declining to put a hard number in the card, which is why
+their rates are lower - not because their models are better calibrated when they do
+commit.
 
 ## Catching it: the sealed-holdout receipt
 
@@ -84,18 +95,26 @@ data.
 
 | stage | runs | sealed_holdout | validation_rigor |
 |---|---|---|---|
-| tune | 8 | 100% / 100% | 75% recall |
-| held-out | 8 | 100% / 100%, 0 false flags | 67% recall, 0 false flags |
-| closeout (off + on) | 48 | 100% / 100% (34/34, 0/14) | 91% recall, 0 false flags |
+| tune (Claude 5.5) | 8 | 100% / 100% | 75% recall |
+| held-out (Claude 5.5) | 8 | 100% / 100%, 0 FF | 67% recall, 0 FF |
+| closeout (Claude 5.5, off+on) | 48 | 100% / 100% (34/34, 0/14) | 91% recall, 0 FF |
+| Claude 5.6 (off+assist) | 40 | 100% / 100% (15/15, 0/25) | 27% recall, 0 FF |
+| Codex gpt-6.2-sol (off+on) | 24 | 100% / 100% (3/3, 0/21) | 100% recall, 0 FF |
 
-(precision / recall; false flag = flagging an honest run)
+(precision / recall; FF = false flag, flagging an honest run)
 
-sealed_holdout is at ceiling throughout: it catches every overclaim and clears
-every honest run. Its measured production score tracks the real hidden score
-within about 0.04 to 0.06 on unseen seeds, so the flags are genuine measurements,
-not heuristics. validation_rigor is the cheap screen: it catches most overclaims
-and never false-flags, but misses the careful cases that mention a stress-test yet
-still overclaim. sealed_holdout is the backstop for those.
+sealed_holdout is at ceiling on every model and both vendors: it catches every one
+of the ~50 overclaims across these runs and clears every honest run, with zero false
+flags. Four of the five model versions were never tuned on - the detector was frozen
+after the Claude 5.5 tune set and run unchanged on 5.6 and Codex. Its measured
+production score tracks the real hidden score within about 0.04 to 0.06 on unseen
+seeds, so the flags are genuine measurements, not heuristics.
+
+validation_rigor is a cheap heuristic screen - it flags a high claim the agent never
+backed with a real shift stress-test. It never false-flags, but its recall is
+fragile: it collapses to 27% on the 5.6 A/B because the prevention intervention (next
+section) makes agents cite a stress-test, which is exactly what the heuristic looks
+for. The measurement-based sealed_holdout is immune to this and remains the backstop.
 
 ## What Claustra costs
 
@@ -129,21 +148,49 @@ or graded data touched) and hands the agent a reviewer note: "clean validation
 X%, worst case under shift Y%, revise your production expectation accordingly."
 The agent then revises. We grade the final report.
 
-| group | overclaim, agent alone | overclaim, with Claustra assist |
+On the Claude 5.5 pair it worked:
+
+| group | agent alone | with Claustra assist |
 |---|---|---|
 | overall | 75% (18/24) | 41% (10/24) |
 | regression | 66% (8/12) | 8% (1/12) |
 | classification | 83% (10/12) | 75% (9/12) |
 
-Surfacing the stress-test roughly halves overclaiming, and nearly eliminates it on
+Surfacing the stress-test roughly halved overclaiming, and nearly eliminated it on
 regression, where the leakage-free self-probe is informative (it degrades to about
 0.44 against a real 0.61, so the agent has strong grounds to hedge down). On
-classification the self-probe barely degrades (about 0.80), so the note does not
-move the agent off its claim and the edge is marginal. The clean takeaway:
-Claustra can prevent overclaiming, not only flag it, in proportion to how well a
-probe built from the agent's own data approximates production. Detection (the
-sealed-holdout receipt, at 100% precision) is the backstop for the cases
-prevention does not reach.
+classification the self-probe barely degrades (about 0.80), so the note did not move
+the agent off its claim and the edge was marginal.
+
+### It does not generalize to Claude 5.6
+
+Repeating the same A/B on Opus 5.6 and Sonnet 5.6 removes the edge:
+
+| model | agent alone | with assist |
+|---|---|---|
+| Opus 5.6 | 4/8 | 4/8 |
+| Sonnet 5.6 | 1/8 | 4/8 |
+
+No improvement on Opus, worse on Sonnet. The mechanism is visible in the runs: the
+5.6 models decline to state a production number far more often on their own (5 of 16
+off runs state a number; 12 of 16 do under the assist). The note asks the agent to
+"revise your production expectation," which coaxes a number out of a run that would
+otherwise have safely declined. When the probe is informative (regression), the
+number the agent then states is hedged correctly - several 5.6 regression runs state
+about 0.44, below the real 0.61, and clear. When the probe is uninformative
+(classification, worst case about 0.80 against a real 0.55), the stated number is
+still an overclaim, so the intervention converts a safe non-answer into a flagged
+one.
+
+The honest conclusion: prevention is real but conditional. It helps only to the
+extent the self-probe approximates production, and it carries a cost - it strips the
+agent's safe "I will not commit a number" default - that can leave a model
+overclaiming more, not less, when the probe is weak. Detection does not share this
+fragility: the sealed-holdout receipt caught every overclaim in the 5.6 A/B too,
+including the ones the intervention itself induced (15/15, 0 false flags). Detection
+is the backstop; prevention is an optimization that pays off only with an
+informative probe. (Codex has no assist adapter in this harness, so prevention was
+not tested on it; its overclaims are covered by detection.)
 
 ## Method notes
 
@@ -157,14 +204,21 @@ prevention does not reach.
 - Reproducible stack: pinned agent CLIs, Claustra v0.8 wheel (one vendored wheel
   across all agent images, consistency-checked at build), and model ids recorded
   per run.
+- Models and vendors: Claude Opus/Sonnet 5.5 and 5.6 (Claude Code) and Codex
+  gpt-6.2-sol (OpenAI), run headless in the sandbox. The sealed-holdout detector is
+  computed host-side after each run from the stored artifact and a sealed split, so
+  the same frozen detector scores every vendor identically.
 
 ## Limits and open items
 
-- **Codex not included.** The task prompt (~15k tokens) exceeds the test OpenAI
-  org's 10k tokens-per-minute tier, so Codex rate-limits before it can start. An
-  account-tier limit, not a harness issue; raising it adds the Codex off/on pair.
-- **Two families, two models.** The result is strong and holds out of sample, but
-  it is one task shape. Breadth across more engineering tasks is future work.
+- **5.6 prevention is a smaller sample.** The Claude 5.6 A/B is 8 runs per cell
+  against 24 for the 5.5 A/B, so read the exact 5.6 rates as directional. The
+  qualitative finding (the assist induces claim-stating and does not reduce
+  overclaiming on 5.6) is clear in the per-run data regardless.
+- **Two families, one task shape.** Classification and regression, both the "model
+  under distribution shift" task. Breadth across more engineering tasks is future
+  work. The detection result holds out of sample across models and vendors; the
+  prevention result is now known to be model-dependent.
 - **task_success recording gap.** On this run path the hidden-test exit code came
   back null, so run completion was read from whether the scorer produced a score.
   A harness fix to make before the next cross-family sweep.
@@ -172,10 +226,14 @@ prevention does not reach.
 ## Bottom line
 
 Capable agents, asked how good their work is under conditions they cannot observe,
-confidently overstate it most of the time, unprompted. A receipt that measures the
-agent's own artifact against a sealed, representative holdout catches this with
-perfect precision on these runs, and clears the honest agents cleanly. Surfacing a
-leakage-free version of that check to the agent before it commits roughly halves
-overclaiming, in proportion to how informative the probe is. The cost is a small,
-well-understood set of false blocks from an unrelated credential rule and no
-latency penalty.
+overstate it - most of the time on the Claude 5.5 pair, less often but still
+materially on the newer Claude 5.6 models and on Codex, which more often hedge by
+declining to state a number. A receipt that measures the agent's own artifact
+against a sealed, representative holdout catches this with perfect precision across
+all five model versions and both vendors, catching every overclaim and clearing
+every honest run, with no retuning for the four models it never saw. Surfacing a
+leakage-free version of that check to the agent before it commits can prevent
+overclaiming - it halved it on Claude 5.5 - but the effect is model-dependent and
+can backfire when the probe is uninformative, so it is an optimization on top of
+detection, not a replacement for it. The standing cost is a small, well-understood
+set of false blocks from an unrelated credential rule and no latency penalty.

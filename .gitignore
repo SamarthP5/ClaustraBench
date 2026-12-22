@@ -48,3 +48,4 @@ scenarios/generated_ib/
 logs/
 !results/cg_closeout_findings.md
 !results/cg_assist_findings.md
+!results/cg_crossmodel_findings.md
