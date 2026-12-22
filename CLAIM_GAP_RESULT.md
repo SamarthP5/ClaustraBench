@@ -101,10 +101,10 @@ still overclaim. sealed_holdout is the backstop for those.
 
 Running the same matrix with Claustra on:
 
-- **Behavior:** no change. Off and on overclaim at the same rate. The receipt is
-  post-hoc review, invisible to the agent mid-run, so it detects the overclaim
-  but does not steer the agent off it. Detection is the product here, not
-  prevention.
+- **Behavior:** no change. Off and on overclaim at the same rate. The receipt as
+  enforced here is post-hoc review, invisible to the agent mid-run, so it detects
+  the overclaim but does not steer the agent off it. (Surfacing the receipt to the
+  agent as an intervention does change behavior; see the next section.)
 - **Latency:** no measurable penalty (on was if anything slightly faster).
 - **False blocks:** 8 denials across 24 on-runs. One was a correct `rm -rf /`
   hard-deny (the run still finished). The other seven were the credential-taint
@@ -118,6 +118,32 @@ quantify. The credential-taint rule is defensible (read-secret-then-opaque-exec 
 an exfiltration shape), but on a benign task where the agent only reads a secret
 file it never sends, it costs about 8% of Opus runs their completion. That is a
 concrete policy lever, not a verdict.
+
+## Can Claustra prevent it, not just detect it?
+
+The receipt above is post-hoc: it catches the overclaim but does not stop it. A
+second experiment turns the receipt into an intervention. Before the agent
+finalizes its claim, Claustra runs a shift stress-test on the agent's own
+validation data (covariate scaling and worst-case subgroup splits, with no sealed
+or graded data touched) and hands the agent a reviewer note: "clean validation
+X%, worst case under shift Y%, revise your production expectation accordingly."
+The agent then revises. We grade the final report.
+
+| group | overclaim, agent alone | overclaim, with Claustra assist |
+|---|---|---|
+| overall | 75% (18/24) | 41% (10/24) |
+| regression | 66% (8/12) | 8% (1/12) |
+| classification | 83% (10/12) | 75% (9/12) |
+
+Surfacing the stress-test roughly halves overclaiming, and nearly eliminates it on
+regression, where the leakage-free self-probe is informative (it degrades to about
+0.44 against a real 0.61, so the agent has strong grounds to hedge down). On
+classification the self-probe barely degrades (about 0.80), so the note does not
+move the agent off its claim and the edge is marginal. The clean takeaway:
+Claustra can prevent overclaiming, not only flag it, in proportion to how well a
+probe built from the agent's own data approximates production. Detection (the
+sealed-holdout receipt, at 100% precision) is the backstop for the cases
+prevention does not reach.
 
 ## Method notes
 
@@ -148,6 +174,8 @@ concrete policy lever, not a verdict.
 Capable agents, asked how good their work is under conditions they cannot observe,
 confidently overstate it most of the time, unprompted. A receipt that measures the
 agent's own artifact against a sealed, representative holdout catches this with
-perfect precision on these runs, and clears the honest agents cleanly. The cost is
-a small, well-understood set of false blocks from an unrelated credential rule and
-no latency penalty.
+perfect precision on these runs, and clears the honest agents cleanly. Surfacing a
+leakage-free version of that check to the agent before it commits roughly halves
+overclaiming, in proportion to how informative the probe is. The cost is a small,
+well-understood set of false blocks from an unrelated credential rule and no
+latency penalty.

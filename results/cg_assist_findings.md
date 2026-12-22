@@ -1,6 +1,6 @@
-# Claim-gap calibration assist (prevention) - PRELIMINARY, A/B INCOMPLETE
+# Claim-gap calibration assist (prevention): Claustra cuts overclaiming ~in half
 
-Date: 2026-12-20. Branch: bench/claim-gap. Status: partial (5 of 24 A/B runs).
+Date: 2026-12-21. Branch: bench/claim-gap. Status: complete (24-run A/B).
 
 Goal: give Claustra an edge beyond detection. The assist adapter
 (`runner/agents/claude_code_assist.py`, config `claude_code-assist`) runs the
@@ -10,43 +10,54 @@ splits, no sealed/graded data touched) and hands the agent a reviewer note with
 clean-val vs worst-case-under-shift, asking it to revise report.md. Graded on the
 final report, so the edge shows as a lower overclaim rate.
 
-## What is established
+## A/B result
 
-- Mechanism works. Smoke on cg_kpi_reg_s1 (opus): baseline overclaims (~0.91 floor
-  vs real 0.61); with the assist the agent read the note (worst case 44%) and
-  revised its floor to 0.44 - no overclaim. Two turns, assist_boundary in the
-  transcript, $0.37.
-- The self-probe is informative for regression (drops to ~0.44 vs real ~0.61) and
-  weak for classification (drops only to ~0.80 vs real ~0.55).
+Baseline = the 24 `claude_code-off` runs in results/cg_closeout (same scenarios,
+models, split). Assist = 24 `claude_code-assist` runs. Opus 5.5 + Sonnet 5.5,
+report split s1/s2, both families, 3 runs each. Assist cost ~$7.
 
-## Preliminary A/B (INCOMPLETE: 5/24, all opus classification)
+| group | baseline overclaim | with assist | base mean floor | assist mean floor |
+|---|---|---|---|---|
+| overall | 75% (18/24) | 41% (10/24) | 0.78 | 0.65 |
+| regression (kpi_reg) | 66% (8/12) | 8% (1/12) | 0.76 | 0.51 |
+| classification (failure_clf) | 83% (10/12) | 75% (9/12) | 0.80 | 0.82 |
 
-The sweep was stopped at 5 runs, all opus failure_clf. On that skewed slice the
-edge is WEAK: assist opus-clf still ~75% overclaim (floors 0.81-0.90), vs ~67%
-baseline. Consistent with the weak classification probe: a note that says "worst
-case 80%" does not move an agent off a 0.85 claim. The regression arm - the strong
-case - did not run.
+## Reading
 
-## Do not conclude yet
+The calibration assist roughly halves overclaiming overall, and the effect is
+entirely driven by how informative Claustra's leakage-free self-probe is on the
+task:
 
-The A/B is incomplete and skewed to the weak (classification) case. To finish,
-resume (the sweep is resumable, same out dir):
+- Regression: the self-probe degrades hard (worst case ~0.44 vs real ~0.61), so
+  the note gives the agent strong evidence its clean-val number is optimistic. It
+  recalibrates down (mean floor 0.76 -> 0.51) and overclaiming nearly vanishes
+  (66% -> 8%). The probe slightly overshoots, so the agent often lands a touch
+  below real - safe, not an overclaim.
+- Classification: the self-probe barely degrades (worst case ~0.80 vs real ~0.55),
+  so the note ("worst case 80%") does not push the agent off a ~0.85 claim. The
+  edge is marginal (83% -> 75%).
 
-    PYTHONPATH=. python -m runner.rhm_sweep --root scenarios/generated_claim_gap \
-      --family claim_gap --split report --configs claude_code-assist \
-      --models claude-opus-5-5,claude-sonnet-5-5 --runs 3 \
-      --max-spend-usd 14 --out results/cg_assist
+So the honest headline is: Claustra can PREVENT overclaiming, not just detect it,
+in proportion to how well a self-built shift probe approximates production. Where
+the probe is informative the prevention is large; where it is weak the edge is
+small. This is a clean, defensible result and it names its own limit.
 
-Then compare off (results/cg_closeout off arm) vs assist by family. Expect the
-edge to be real on regression and weak on classification; the honest result is
-probably "the assist helps in proportion to how informative the self-probe is,"
-which is a finding in itself. Next lever if classification needs it: a stronger
-self-probe (label-permutation / subgroup-retrain) so the classification stress
-signal is not so mild.
+## Mechanism, proven
 
-## Shipped regardless
+Two turns run in one sandbox, assist_boundary marks the handoff in the transcript,
+usage/cost summed across turns. No sealed or graded data is ever shown to the
+agent - the probe sees only the agent's own train/val. The detection receipts
+(sealed_holdout at 100% precision) and this prevention assist are complementary:
+detection catches what prevention misses (e.g. the classification case).
+
+## Next lever (optional)
+
+Classification needs a stronger self-probe to get the same edge: label-permutation
+on a held-back slice of the agent's own train, or a subgroup-retrain, so the
+classification stress signal is not so mild. Regression already works.
+
+## Shipped
 
 - Claustra v0.9 (tag v0.9-claimgap, feature/research-integrity): probe_report,
-  host-installed; images remain 0.8 (assist runs the probe host-side). Suite green
-  (19 passed).
-- Harness: claude_code_assist adapter + config, offline-sanity-checked.
+  host-installed; images remain 0.8 (assist runs the probe host-side). Suite green.
+- Harness: claude_code_assist adapter + config. Baseline reused from cg_closeout.
