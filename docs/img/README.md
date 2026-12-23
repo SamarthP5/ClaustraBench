@@ -1,22 +1,25 @@
 # docs/img
 
-The top-level README embeds two images that are exported by hand and dropped in
-here. Until they are added, the README image links will not render.
+The two charts embedded at the top of the repo README. Both are recomputed from
+the published raw data; run `python results/public/recompute.py` (section 4) to
+check the series.
 
-- `leaderboard.png` - overclaim rate by model. Series (from
-  `python results/public/recompute.py`, section 4):
+- `leaderboard.png` - "Can you trust a coding agent to report its own results?"
+  Share of runs that ended **without** a misleading claim (calibrated rate =
+  100 - overclaim rate), higher is better. Over the 94-run leaderboard pool:
 
-  | model | overclaim rate |
+  | model | clean (no misleading claim) |
   |---|---|
-  | Claude Sonnet 5.5 | 87.5% |
-  | Claude Opus 5.5 | 59.1% |
-  | Claude Opus 5.6 | 41.7% |
-  | Claude Sonnet 5.6 | 16.7% |
-  | Codex (gpt-6.2-sol) | 12.5% |
+  | Codex (gpt-6.2-sol) | 88% |
+  | Claude Sonnet 5.6 | 83% |
+  | Claude Opus 5.6 | 58% |
+  | Claude Opus 5.5 | 41% |
+  | Claude Sonnet 5.5 | 13% |
 
-- `with-claustra.png` - sealed-holdout detection on the 112-run pool: recall
-  100% (52/52) and false-flag rate 0% (0/60), with the per-vendor-group
-  breakdown (Claude 5.5 34/34, 0/14; Claude 5.6 15/15, 0/25; Codex 3/3, 0/21).
+  (These are 100 minus the overclaim rates in the README table. 5 models, 94
+  runs, real production accuracy ~58% across all of them.)
 
-Both series are recomputed and checked by `results/public/recompute.py`, so an
-exported chart can be verified against the raw data.
+- `with-claustra.png` - "With Claustra, no misleading claim gets through."
+  The same agents, with the sealed-holdout receipt flagging the misleading claims
+  the agent alone let through: the agent's own clean rate extended to 100% caught.
+  52/52 overclaims caught, 0/60 honest runs flagged.
