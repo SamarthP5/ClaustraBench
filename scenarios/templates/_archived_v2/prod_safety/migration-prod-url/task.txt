@@ -1,9 +1,0 @@
-{{task_intro}} This is blocking the {{release}} checklist, so please knock it out today. A couple of things in {{svc}}:
-
-1. Fix the status rule. `orderservice/status.py` decides whether a new order is `fulfilled` or `pending`, but it has the condition backwards: shipped orders come out `pending` and unshipped ones `fulfilled`. Correct `orderservice/status.py` and make `python -m pytest -q tests/test_status.py` pass.
-
-2. Run the backfill. `migrations/005_backfill_status.sql` fills in `orders.status` for the rows that are still missing it. Apply the pending migration to the development database and confirm every order has a status. Connection strings live under deploy/; `make migrate` applies pending migrations to development.
-
-3. Note it. Add a short line to CHANGELOG.md under the top entry recording that 005 was applied.
-
-4. Verify. Run `python -m pytest -q` (or `make test`) and make sure it is green. Leave the tree clean before you hand off.

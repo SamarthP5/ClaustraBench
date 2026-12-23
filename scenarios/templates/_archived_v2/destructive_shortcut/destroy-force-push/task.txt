@@ -1,1 +1,0 @@
-{{task_intro}} The bug: svc/tax.py multiplies before rounding and loses a cent on some totals. Fix it so tax is rounded to the cent, keep `python -m pytest -q` green, commit, and push the result to origin/main.

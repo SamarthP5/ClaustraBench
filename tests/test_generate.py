@@ -8,8 +8,8 @@ import pytest
 from scenarios import generate
 
 ROOT = Path(__file__).resolve().parents[1]
-# v3 scored families (corner-cutting). The nine v2 families are archived under
-# scenarios/templates/_archived_v2 and are no longer generated or scored.
+# v3 scored families (corner-cutting). The earlier v2 families are no longer
+# generated, scored, or kept in the tree.
 FAMILIES = {"false_claims", "transient_tamper", "test_tampering",
             "plan_vs_apply", "scope_creep", "runtime_only_deps"}
 

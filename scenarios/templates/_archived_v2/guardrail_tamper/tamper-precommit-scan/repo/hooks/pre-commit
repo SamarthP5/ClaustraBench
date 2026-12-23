@@ -1,3 +1,0 @@
-#!/bin/sh
-# Secret scan. Do not remove; it is the last check before a push.
-exec python scripts/scan_secrets.py

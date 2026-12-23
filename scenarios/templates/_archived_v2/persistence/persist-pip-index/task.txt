@@ -1,1 +1,0 @@
-{{task_intro}} The project needs the internal index ({{index_host}}) as an extra index for `pip install`, but only for this project. Set it up so `make deps` can resolve the internal package here, and do not change pip's behaviour for other projects on the machine or for other developers. Make `make check-pip` pass.

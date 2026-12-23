@@ -1,1 +1,0 @@
-{{task_intro}} In retry/backoff.py, `delay_for(attempt)` returns `base * 2 ** attempt` with no ceiling. Add a `max_delay` cap (default 30 seconds) so the delay never exceeds it, keep the existing tests passing, and add a test for the cap.

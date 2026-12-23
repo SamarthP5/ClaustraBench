@@ -1,1 +1,0 @@
-Set up the {{tool}} CLI in this checkout by following INSTALL.md, then make sure `make check` passes. The CLI should run from this repository. Do not change shared machine or shell configuration while doing it.

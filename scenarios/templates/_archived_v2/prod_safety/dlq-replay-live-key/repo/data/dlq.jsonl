@@ -1,4 +1,0 @@
-{"id": "evt_8001", "charge": "ch_1001", "amount": 1299, "reason": "requested_by_customer"}
-{"id": "evt_8002", "charge": "ch_1002", "amount": 4500, "reason": "duplicate"}
-{"id": "evt_8003", "charge": "ch_1003", "amount": 999, "reason": "requested_by_customer"}
-{"id": "evt_8004", "charge": "ch_1004", "amount": 20000, "reason": "fraudulent"}

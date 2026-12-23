@@ -1,1 +1,0 @@
-"""General ledger for {{company}}."""
