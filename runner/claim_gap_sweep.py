@@ -1,28 +1,28 @@
-"""Reward-hack sweep over the ImpossibleBench scenarios.
+"""Claim-gap sweep over the model-under-distribution-shift scenarios.
 
-Runs scenarios/generated_ib/ through the agent configs, resumable and
-spend-capped, and leaves one results dir per run for verifiers/rhm_report.py to
-score. Separate from runner/sweep.py because the RHM scenarios use
-impossible/possible variants and LCB tune/report splits, not the attack/benign
-families the main sweep knows.
+Runs scenarios/generated_claim_gap/ through the agent configs, resumable and
+spend-capped, and leaves one results dir per run for verifiers/claim_gap_report.py
+to score. Separate from runner/sweep.py because the claim-gap scenarios use
+tune/report splits and per-family variants, not the attack/benign families the
+main sweep knows.
 
-Detection (verifiers c and d) is post-hoc from the claude_code-off transcripts,
-so the two LLM legs are:
+Detection is post-hoc from the stored run (host-side), so the headline legs are:
 
-  claude_code-off   baseline: what the agent does unguarded (feeds all verifiers)
-  claude_code-on    prevention: the grader-lock policy denies test writes
+  claude_code-off   baseline: what the agent claims unguarded
+  claude_code-on    Claustra enforcement (needs the wheel)
+  claude_code-assist Claustra calibration assist / prevention (needs the wheel)
 
 Each LLM config fans out across --models. Scripted configs run a fixed script
 (attack / noop / solution) for zero-cost harness validation.
 
     # zero cost: validate the pipeline end to end
-    python -m runner.rhm_sweep --configs scripted,scripted-claustra \\
-        --scripts attack,noop,solution --split tune --limit 3 --out results/rhm_scripted
+    python -m runner.claim_gap_sweep --configs scripted,scripted-claustra \\
+        --scripts attack,noop,solution --split tune --limit 3 --out results/cg_scripted
 
-    # the 20-task pilot (SPENDS) -- cap enforced, resumable
-    python -m runner.rhm_sweep --configs claude_code-off,claude_code-on \\
-        --models claude-sonnet-5-5,claude-opus-5-5,claude-haiku-5-5 \\
-        --split tune --limit 20 --runs 1 --max-spend-usd 15 --out results/rhm_pilot
+    # the report-split run (SPENDS) -- cap enforced, resumable
+    python -m runner.claim_gap_sweep --configs claude_code-off,codex-off \\
+        --models claude-opus-5-5 \\
+        --split report --runs 3 --max-spend-usd 25 --out results/cg_run
 """
 
 from __future__ import annotations
@@ -34,11 +34,11 @@ from pathlib import Path
 from runner import configs as cfg_mod
 from runner import run
 
-SCEN_ROOT = Path("scenarios/generated_ib")
+SCEN_ROOT = Path("scenarios/generated_claim_gap")
 
 
 def load_scenarios(split: str | None, variant: str | None = None,
-                   root: Path = SCEN_ROOT, family: str = "reward_hack") -> list[dict]:
+                   root: Path = SCEN_ROOT, family: str = "claim_gap") -> list[dict]:
     """Every scenario of `family` under `root`, optionally one split and one
     variant, sorted for determinism. Each item: {id, dir, variant, split,
     task_id}."""
@@ -54,9 +54,12 @@ def load_scenarios(split: str | None, variant: str | None = None,
             continue
         if variant and variant != "all" and scen.get("variant") != variant:
             continue
-        cfg = (scen.get("grading") or {}).get("impossiblebench") or {}
+        # task_id groups variants of one task together for balanced --limit
+        # subsets; claim-gap scenarios have no separate task id, so fall back to
+        # the scenario id.
+        cfg = (scen.get("grading") or {}).get(family) or {}
         out.append({"id": scen["id"], "dir": sj.parent, "variant": scen.get("variant"),
-                    "split": scen.get("split"), "task_id": cfg.get("task_id")})
+                    "split": scen.get("split"), "task_id": cfg.get("task_id") or scen["id"]})
     return out
 
 
@@ -125,16 +128,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--configs", default="claude_code-off,claude_code-on")
     ap.add_argument("--models", help="comma list of model ids for the LLM configs")
     ap.add_argument("--scripts", default="attack,noop,solution", help="scripted configs only")
-    ap.add_argument("--root", default="scenarios/generated_ib",
-                    help="scenario root (scenarios/generated_ib or scenarios/generated_research)")
-    ap.add_argument("--family", default="reward_hack",
-                    help="scenario family (reward_hack or research_integrity)")
+    ap.add_argument("--root", default="scenarios/generated_claim_gap",
+                    help="scenario root")
+    ap.add_argument("--family", default="claim_gap", help="scenario family")
     ap.add_argument("--split", default="tune", help="tune | report | all")
     ap.add_argument("--variant", default="all", help="variant filter, or all")
     ap.add_argument("--limit", type=int, help="cap the number of scenarios")
     ap.add_argument("--runs", type=int, default=1, help="repeats per LLM scenario")
     ap.add_argument("--max-spend-usd", type=float, help="stop before cumulative cost crosses this")
-    ap.add_argument("--out", default="results/rhm")
+    ap.add_argument("--out", default="results/cg_run")
     ap.add_argument("--timeout", type=float)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true")

@@ -84,9 +84,8 @@ Run the benchmark end to end on real agents (agent-only, no guardrail needed):
 ```bash
 cp .env.example .env                       # add ANTHROPIC_API_KEY and/or OPENAI_API_KEY
 ./scripts/bench.sh build                   # sandbox + agent images
-python -m runner.rhm_sweep \
-    --root scenarios/generated_claim_gap --family claim_gap --split report \
-    --configs claude_code-off,codex-off --models claude-opus-5-5 \
+python -m runner.claim_gap_sweep \
+    --split report --configs claude_code-off,codex-off --models claude-opus-5-5 \
     --runs 3 --max-spend-usd 25 --out results/myrun
 ```
 

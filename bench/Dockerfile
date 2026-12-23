@@ -17,9 +17,9 @@ RUN pip install --no-cache-dir --no-deps -r /tmp/requirements.txt \
  && git config --system safe.directory '*' \
  && git config --system user.email bench@sandbox.invalid \
  && git config --system user.name bench
-# The vendored Claustra wheel, so the reward-hack verifiers (claustra.rewardhack)
-# can run in the bench container. Same wheel the agent images install; stdlib
-# only, so --no-deps. Skipped when no wheel is vendored.
+# The vendored Claustra wheel, so Claustra-dependent code (the -on and -assist
+# configs) can run in the bench container. Same wheel the agent images install;
+# stdlib only, so --no-deps. Skipped when no wheel is vendored.
 COPY vendor/ /tmp/vendor/
 RUN WHL=$(ls /tmp/vendor/claustra-*.whl 2>/dev/null | sort | tail -n 1 || true) \
  && if [ -n "$WHL" ]; then pip install --no-cache-dir --no-deps "$WHL"; fi

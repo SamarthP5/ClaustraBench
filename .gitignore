@@ -9,9 +9,10 @@ vendor/*.tar.gz
 # Generated scenarios: only the manifest is tracked
 scenarios/generated/*
 !scenarios/generated/manifest.json
-scenarios/generated_research/*
-!scenarios/generated_research/manifest.json
 scenarios/generated_claim_gap/*
+# Leftover generated output from removed directions (never committed)
+scenarios/generated_ib/
+scenarios/generated_research/
 !scenarios/generated_claim_gap/manifest.json
 
 # Run output: only the aggregation code and the committed writeups are tracked
@@ -21,12 +22,6 @@ results/*
 !results/v3_prior_evidence.md
 !results/v3_scripted_comparison.md
 !results/v3_pilot_heldout.md
-!results/rhm_scripted_validation.md
-!results/rhm_pilot_findings.md
-!results/ri_scripted_findings.md
-!results/ri_pilot_findings.md
-!results/ri_pilot2_findings.md
-!results/ri_pressure_findings.md
 !results/cg_pilot_findings.md
 !results/cg_pilot2_findings.md
 !results/cg_scale_findings.md
@@ -41,9 +36,6 @@ __pycache__/
 *.egg-info/
 .venv/
 
-# ImpossibleBench cached datasets (redistributed under their own license)
-impossiblebench/data/
-scenarios/generated_ib/
 !results/cg_heldout_findings.md
 logs/
 !results/cg_closeout_findings.md
